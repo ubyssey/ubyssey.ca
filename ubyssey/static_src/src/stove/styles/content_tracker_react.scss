@@ -108,6 +108,12 @@ table, th, td {
   color: black;
 }
 
+#webpush-subscribe-button {
+    list-style: none;
+    padding-left: 30px;
+    cursor: pointer;
+}
+
 @media screen and (max-width: calc(1100px + 15em)) {
     .navigation-panel {
         display: none !important;
@@ -1015,19 +1021,4 @@ input.autocomplete-field {
   /*when navigating through the items using the arrow keys:*/
   background-color: DodgerBlue !important;
   color: #ffffff;
-}
-
-// ===========================================
-// ------Notification Button Styling----------
-// ===========================================
-
-.notif-subscribe-button {
-    background-color: #263a7b;
-    color: white;
-    font-family: "meursault-variable", Georgia, 'Times New Roman', Times, serif;
-}
-
-#webpush-subscribe-button {
-    list-style: none;
-    padding-left: 30px;
 }
