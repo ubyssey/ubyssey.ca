@@ -79,7 +79,7 @@ CRONTAB_COMMAND_PREFIX = (
     f"SQL_DATABASE={env('SQL_DATABASE')} "
     f"SQL_USER={env('SQL_USER')} "
     f"SQL_PASSWORD={env('SQL_PASSWORD') or read_file(env('SQL_PASSWORD_FILE'))} "
-    f"SECRET_KEY={env('SECRET_KEY') or read_file(env('SECRET_KEY_FILE')) or 'thisisakey'} "
+    f"SECRET_KEY={env('SECRET_KEY') or read_file(env('SECRET_KEY_FILE'))} "
 )
 
 ADMINS = [
