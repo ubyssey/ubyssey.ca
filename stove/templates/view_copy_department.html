@@ -1,4 +1,5 @@
 {% load static %}
+{% load webpush_notifications %}
 
 
 {% block stylesheet %}
@@ -8,6 +9,8 @@
 
 {# Temporarily adding this here since it doesn't extend stove base #}
 <link rel="icon" href="{% static 'ubyssey/images/stove/favicon.ico' %}">
+
+{% webpush_header %}
 
 {% endblock %}
 
