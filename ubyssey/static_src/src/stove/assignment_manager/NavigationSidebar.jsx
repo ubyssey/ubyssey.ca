@@ -1,5 +1,6 @@
 import SvgStoveNameplateBlue from './stove-nameplate-blue.svg';
 import sidebarSections from './SidebarSections.json'
+import WebPushButton from './WebpushButton.jsx';
 
 
 export default function NavigationSidebar() {
@@ -23,6 +24,8 @@ export default function NavigationSidebar() {
 
   return <div class="navigation-panel">
             <div className="stove-logo-container"><a href="/stove"><SvgStoveNameplateBlue className="stove-logo"/></a></div>
-          {sectionGroups}
-  </div>
+            {sectionGroups}
+            {/* hardcoded the notification tab to allow extra functionality */}
+             <WebPushButton />
+        </div>
 }
