@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { selectPageBlockElement } from "../../preview/selection.js";
-import { markRangeAtCursor } from "../marks.js";
+import { marksAtCursor } from "../marks.js";
 
 import {
   acceptSuggestion,
@@ -25,6 +25,7 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
   const pageShadow = document.querySelector("[data-page-shadow]");
   const reactRoot = createRoot(root);
   let activeThreadId = null;
+  let historyThreads = null;
   let focusActiveReply = false;
   let positionFrame = null;
   let scrollActiveThread = null;
@@ -36,10 +37,13 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
   let clickedAnnotationThreadId = null;
   const commentDrafts = new Map();
 
-  const currentThreads = () => [
+  // Pending threads are sharedm but only creator can edit/delete
+  const localPendingThreadIds = new Set();
+
+  const currentThreads = () => historyThreads || [
     ...collectAnnotationThreads(getViews()),
     ...getThreads(),
-  ].filter((thread) => !thread.resolved);
+  ].filter((thread) => !thread.resolved && (!thread.pending || localPendingThreadIds.has(thread.threadId)));
 
   const activeDraftHasText = () => Boolean(
     root.querySelector(".pm-comment-thread--active textarea")?.value.trim(),
@@ -76,6 +80,7 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
   };
 
   const setActiveThread = (threadId, scroll = "center", focusReply = false) => {
+    if (threadId && !currentThreads().some((thread) => thread.threadId === threadId)) return;
     if (threadId && threadId !== activeThreadId && activeDraftHasText()) return;
     if (threadId === activeThreadId && !focusReply) return;
     let anchorScrolled = false;
@@ -107,9 +112,24 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
     update();
   };
 
+  const cancelActiveThread = () => {
+    const thread = currentThreads().find((item) => item.threadId === activeThreadId);
+    if (!thread) {
+      clearActiveThread();
+      return;
+    }
+
+    commentDrafts.delete(thread.threadId);
+    if (thread.pending) {
+      if (thread.remove) thread.remove();
+      else removeAnnotationThread(thread);
+    }
+    setActiveThread(null, null);
+  };
+
   const update = () => {
     const threads = currentThreads();
-    if (activeThreadId && !threads.some((thread) => thread.threadId === activeThreadId && !thread.resolved)) activeThreadId = null;
+    if (activeThreadId && !threads.some((thread) => thread.threadId === activeThreadId)) activeThreadId = null;
     flushSync(() => {
       reactRoot.render(
         <CommentSidebar
@@ -119,12 +139,14 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
           activeThreadId={activeThreadId}
           focusActiveReply={focusActiveReply}
           setActiveThread={setActiveThread}
+          cancelActiveThread={cancelActiveThread}
           commentDrafts={commentDrafts}
+          readOnly={historyThreads !== null}
         />,
       );
     });
     scheduleCommentPositions();
-    updateActiveCommentMarks(activeThreadId, threads, getViews());
+    updateActiveCommentMarks(activeThreadId, threads, historyThreads === null ? getViews() : [], historyThreads !== null);
   };
 
   const eventPath = (event) => event.composedPath?.() || [];
@@ -144,12 +166,18 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
   const threadIdsAtSelection = (view, includeResolved) => {
     if (!view?.state.selection.empty) return [];
 
-    return [...new Set(["comment", "suggestion"].flatMap((kind) => {
+    const selectedThreadIds = new Set();
+    for (const kind of ["comment", "suggestion"]) {
       const markType = view.state.schema.marks[kind];
-      const range = markType && markRangeAtCursor(view.state, markType);
-      const threadId = range?.attrs?.threadId;
-      return threadId && (includeResolved || !range.attrs.resolved) ? [threadId] : [];
-    }))];
+      if (!markType) continue;
+
+      for (const mark of marksAtCursor(view.state, markType)) {
+        if (!includeResolved && mark.attrs.resolved) continue;
+        if (mark.attrs.threadId) selectedThreadIds.add(mark.attrs.threadId);
+      }
+    }
+
+    return [...selectedThreadIds];
   };
 
   const nearbyCommentMarks = (event) => {
@@ -171,6 +199,15 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
     return cursorIds.length ? cursorIds : threadIdsFromMarks(nearbyCommentMarks(event), includeResolved);
   };
 
+  const discardPendingThreads = () => {
+    let changed = false;
+    currentThreads().forEach((thread) => {
+      if (!thread.pending) return;
+      changed = (thread.remove ? thread.remove() : removeAnnotationThread(thread)) || changed;
+    });
+    return changed;
+  };
+
   const removePendingThreads = (event) => {
     if (event.type === "focusin" && eventPath(event).includes(pageShadow)) return;
 
@@ -178,15 +215,11 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
 
     clearActiveThread();
     
-    let changed = false;
-    currentThreads().forEach((thread) => {
-      if (!thread.pending) return;
-      changed = (thread.remove ? thread.remove() : removeAnnotationThread(thread)) || changed;
-    });
-    if (changed) update();
+    if (discardPendingThreads()) update();
   };
 
   const selectCommentBlock = (event) => {
+    if (document.querySelector(".page-editor--history")) return;
     if (!eventCommentThreadIds(event).length) return;
 
     const block = eventPath(event).find((element) => element?.matches?.("[data-article-block]"))
@@ -196,7 +229,8 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
 
   // switches selected overlapping suggestion/comment on second click
   const onCommentMarkClick = (event) => {
-    const threadIds = eventCommentThreadIds(event);
+    const visibleThreadIds = new Set(currentThreads().map((thread) => thread.threadId));
+    const threadIds = eventCommentThreadIds(event, historyThreads !== null).filter((threadId) => visibleThreadIds.has(threadId));
     if (!threadIds.length) return;
 
     if (threadIds.join(":") === clickedThreadIds.join(":")) {
@@ -265,12 +299,31 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
   pageShadow?.shadowRoot?.addEventListener("mousedown", selectCommentBlock, true);
   pageShadow?.shadowRoot?.addEventListener("click", onCommentMarkClick);
   pageShadow?.shadowRoot?.addEventListener("keydown", () => { clickedAnnotationThreadId = null; });
+  
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !activeThreadId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelActiveThread();
+  }, true);
+  
   window.addEventListener("resize", scheduleCommentPositions);
   update();
 
   return {
     update,
+    setHistoryThreads(threads) {
+      historyThreads = threads;
+      activeThreadId = null;
+      clickedThreadIds = [];
+      clickedAnnotationThreadId = null;
+      commentOffset = 0;
+      update();
+    },
+    discardPendingThreads,
+    registerPendingThread(threadId) { localPendingThreadIds.add(threadId); },
     activateThread(threadId, { focusReply = false } = {}) {
+      if (historyThreads !== null) return;
       if (clickedAnnotationThreadId && threadId !== clickedAnnotationThreadId) return;
       if (!threadId && clickedAnnotationThreadId) return;
       setActiveThread(threadId, "center", focusReply);
@@ -351,7 +404,7 @@ function positionCommentThreads(root, threads, offset) {
   layout.list.style.minHeight = layout.minHeight;
 }
 
-function updateActiveCommentMarks(activeThreadId, threads = [], views = []) {
+function updateActiveCommentMarks(activeThreadId, threads = [], views = [], readOnly = false) {
   const shadowRoot = document.querySelector("[data-page-shadow]")?.shadowRoot;
   if (!shadowRoot) return;
 
@@ -365,6 +418,16 @@ function updateActiveCommentMarks(activeThreadId, threads = [], views = []) {
     view.dispatch(view.state.tr.setMeta("activeCommentThread", activeThreadId));
   });
 
+  if (readOnly) {
+    shadowRoot.querySelectorAll(COMMENT_MARK_SELECTOR).forEach((mark) => {
+      if (activeThreadId && (mark.dataset.commentThreadId === activeThreadId || mark.dataset.suggestionThreadId === activeThreadId)) {
+        mark.dataset.commentActive = "true";
+      } else {
+        delete mark.dataset.commentActive;
+      }
+    });
+  }
+
   if (!activeThreadId) return;
 
   const activeThread = threads.find((thread) => thread.threadId === activeThreadId);
@@ -372,7 +435,7 @@ function updateActiveCommentMarks(activeThreadId, threads = [], views = []) {
   block?.classList?.add("pm-page-block--comment-active");
 }
 
-function CommentSidebar({ threads, username, refresh, activeThreadId, focusActiveReply, setActiveThread, commentDrafts }) {
+function CommentSidebar({ threads, username, refresh, activeThreadId, focusActiveReply, setActiveThread, cancelActiveThread, commentDrafts, readOnly }) {
   if (!threads.length) return null;
 
   return (
@@ -386,21 +449,23 @@ function CommentSidebar({ threads, username, refresh, activeThreadId, focusActiv
           active={thread.threadId === activeThreadId}
           focusReply={thread.threadId === activeThreadId && focusActiveReply}
           setActiveThread={setActiveThread}
+          cancelActiveThread={cancelActiveThread}
           commentDrafts={commentDrafts}
+          readOnly={readOnly}
         />
       ))}
     </div>
   );
 }
 
-function CommentThread({ thread, username, refresh, active, focusReply, setActiveThread, commentDrafts }) {
+function CommentThread({ thread, username, refresh, active, focusReply, setActiveThread, cancelActiveThread, commentDrafts, readOnly }) {
   const suggestion = thread.kind === "suggestion";
   const suggestionType = commentSuggestion(thread.comments);
   const refocusEditor = () => window.requestAnimationFrame(() => thread.view?.focus());
   const className = active ? "pm-comment-thread pm-comment-thread--active" : "pm-comment-thread";
 
   const resolveLabel = suggestion ? "Accept suggestion" : "Resolve comment";
-  const resolveButton = !thread.pending && (
+  const resolveButton = !readOnly && !thread.pending && (
     <button
       type="button"
       className="pm-comment-thread__collapse"
@@ -426,7 +491,7 @@ function CommentThread({ thread, username, refresh, active, focusReply, setActiv
       ✓
     </button>
   );
-  const rejectButton = suggestion && (
+  const rejectButton = !readOnly && suggestion && (
     <button
       type="button"
       className="pm-comment-thread__collapse"
@@ -469,7 +534,7 @@ function CommentThread({ thread, username, refresh, active, focusReply, setActiv
           ))}
         </div>
       )}
-      {active && (
+      {active && !readOnly && (
         <CommentReplyForm
           thread={thread}
           username={username}
@@ -477,14 +542,7 @@ function CommentThread({ thread, username, refresh, active, focusReply, setActiv
           focusOnMount={focusReply && !suggestion}
           setStoredDraft={(value) => { commentDrafts.set(thread.threadId, value); }}
           close={() => { setActiveThread(null, null); }}
-          cancel={() => {
-            commentDrafts.delete(thread.threadId);
-            if (thread.pending) {
-              if (thread.remove) thread.remove();
-              else removeAnnotationThread(thread);
-            }
-            setActiveThread(null, null);
-          }}
+          cancel={cancelActiveThread}
         />
       )}
     </section>

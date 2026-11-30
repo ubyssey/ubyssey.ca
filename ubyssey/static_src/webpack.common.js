@@ -33,6 +33,8 @@ module.exports = {
     initializeDarkmode: './src/js/initializeDarkmode.js',
     'events': './src/js/events.jsx',
 
+    'crossword-renderer': './src/js/crossword-renderer.jsx',
+
     'queer-substance-abuse': './src/js/queer-substance-abuse.js',
     'nocturne-window-watching': './src/js/nocturne-window-watching.js',
     'widgets/tags-panel': './src/js/widgets/tags-panel.js',
@@ -44,6 +46,7 @@ module.exports = {
     'stove/manuscript_editor': './src/stove/manuscript_editor/app.js',
     'stove/story_tracker': './src/stove/assignment_manager/StoryTracker.jsx',
     'stove/copy_view': './src/stove/assignment_manager/CopyView.jsx',
+    'stove/newsletter_view': './src/stove/assignment_manager/NewsletterView.jsx',
     'stove/homepage_editor': './src/stove/homepage_editor/app.js',
     'join': './src/js/join.js',
   },

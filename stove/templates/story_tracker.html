@@ -1,21 +1,31 @@
 {% load static %}
+{% load webpush_notifications %}
 
 
 {% block stylesheet %}
 <link rel="stylesheet" href="{% static 'ubyssey/css/stove/content_tracker_react.css' %}"></link>
+<link rel="stylesheet" href="https://use.typekit.net/xqc5jbh.css"></link>
 <script defer src="{% static 'ubyssey/js/stove/story_tracker.js' %}"></script>
 
 {# Temporarily adding this here since it doesn't extend stove base #}
 <link rel="icon" href="{% static 'ubyssey/images/stove/favicon.ico' %}">
+<link rel="manifest" href="{% static 'ubyssey/images/stove/manifest_stove.json' %}">
+
+{# Tell iOS PWA that we are able to support the standalone type #}
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The Ubyssey">
+
+{% webpush_header %}
 
 {% endblock %}
 
 {% block content %}
+
 {% csrf_token %}
+
+
 <div id="content-tracker">
-
 </div>
-
 
 <script>
     // create a collection of page information.
@@ -31,9 +41,11 @@
     
     {% autoescape off %}
     let allSections = {{ sections }}
+    const userGroups = {{user_groups}}
+
     
     {% for a in authors %}
-    authors.push({ value: {{a.id}}, label: `{{a.full_name}}` })
+    authors.push({ value: {{a.id}}, label: `{{a.full_name}}`, role: `{{a.ubyssey_role}}` })
     {% endfor %}
     
 

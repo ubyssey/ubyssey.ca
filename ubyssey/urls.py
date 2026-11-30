@@ -66,7 +66,9 @@ if settings.DEBUG:
         path("archive/", auxiliary_preview, {"page_key": "archive"}, name="archive-redesign-preview"),
         path("about/our-journalism/", auxiliary_preview, {"page_key": "our-journalism"}, name="journalism-redesign-preview"),
         path("contact/masthead/", auxiliary_preview, {"page_key": "masthead"}, name="masthead-redesign-preview"),
+        path("webpush/", include("webpush.urls")),
         path("about/ups-board/", auxiliary_preview, {"page_key": "ups-board"}, name="board-redesign-preview"),
+        
         re_path(r'^__debug__/', include(debug_toolbar.urls)),
         # tricks for testing error page, which is otherwise not viewable with DEBUG on. inspired by https://spapas.github.io/2015/04/29/django-show-404-page/ (which is outdated)
         # and https://stackoverflow.com/questions/42882243/how-do-you-pass-exception-argument-to-403-view for the need for kwargs
@@ -134,6 +136,8 @@ urlpatterns += [
     path('admin/story_assignment_api/', story_assignment_api_list),
     path('admin/visual_assignment_api/', visual_assignment_api_list),
 
+    path("webpush/", include("webpush.urls")),
+
     path('stove/', include('stove.urls')),
 
     # Events
@@ -154,6 +158,9 @@ urlpatterns += [
     re_path(r'^overview/(?P<year>[0-9]{4})/(?P<month>[0-9]{2})/$', publishing_analytics_views.month_overview),
     re_path(r'^overview/(?P<section>[-\w]+)/$', publishing_analytics_views.section_overview),
     re_path(r'^overview/(?P<section>[-\w]+)/(?P<year0>[0-9]{4})-(?P<year1>[0-9]{4})/$', publishing_analytics_views.section_year_overview),
+
+    # Games
+    path('games/', include('games.urls')),
 
     # Advertising
     re_path(r'^advertise/$', advertise.new, name='advertise-new'),
