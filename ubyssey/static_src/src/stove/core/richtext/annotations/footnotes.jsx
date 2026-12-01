@@ -142,7 +142,8 @@ function Footnote({ footnote, number, footnoteTexts, getViews, readOnly }) {
 
   return (
     <div className="pm-footnote">
-      <div className="pm-footnote-button-wrapper"
+      <div 
+        className="pm-footnote-button-wrapper"
         onMouseEnter={(event) => {
           event.preventDefault();
           if (!readOnly) setMenuOpen(true);
