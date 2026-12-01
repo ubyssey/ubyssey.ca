@@ -63,6 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   pageEditorState.footnoteSidebar = setupFootnoteSidebar(document.querySelector("[data-footnote-sidebar]"), {
     getViews: () => pageEditorState.currentPageTextViews(),
     footnoteTexts: pageEditorState.footnoteTexts,
+    footnoteColours: collaboration.ydoc.getMap("footnoteColours"),
   });
 
   // 100ms debouncwd refresh for toolbar/comments/footnotes, todo convert to proper YJS callbacks

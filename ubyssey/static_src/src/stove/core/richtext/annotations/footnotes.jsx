@@ -2,7 +2,7 @@
 
 // Note: Footnotes are currently excluded from wider page history, but work locally
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import { Schema } from "prosemirror-model";
 import { EditorState, Plugin, TextSelection } from "prosemirror-state";
@@ -19,7 +19,7 @@ import { markRangeAtCursor } from "../marks.js";
 import { newSharedText, updateSharedText } from "../../collaboration/shared_values.js";
 import { pageEditorState } from "../../state.js";
 
-export function setupFootnoteSidebar(root, { getViews, footnoteTexts }) {
+export function setupFootnoteSidebar(root, { getViews, footnoteTexts, footnoteColours }) {
   const pageShadowRoot = document.querySelector("[data-page-shadow]")?.shadowRoot;
   const reactRoot = createRoot(root);
   let renderedFootnotes = null;
@@ -54,6 +54,7 @@ export function setupFootnoteSidebar(root, { getViews, footnoteTexts }) {
       <FootnotePanel
         footnotes={footnotes}
         footnoteTexts={footnoteTexts}
+        footnoteColours={footnoteColours}
         getViews={getViews}
       />,
     );
@@ -74,26 +75,100 @@ function sameFootnoteStructure(footnotes, renderedFootnotes) {
 }
 
 // Footnote UI on left sidebar
-function FootnotePanel({ footnotes, footnoteTexts, getViews }) {
+function FootnotePanel({ footnotes, footnoteTexts, footnoteColours, getViews }) {
   if (!footnotes.length) return null;
 
   return (
     <section className="pm-footnote-panel">
       {footnotes.map((footnote, index) => (
-        <div className="pm-footnote" key={footnote.footnoteId}>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              focusPreviewFootnote(footnote.footnoteId);
-            }}
-          >
-            {index + 1}
-          </button>
-          <FootnoteText footnote={footnote} footnoteTexts={footnoteTexts} getViews={getViews} />
-        </div>
+        <Footnote
+          key={footnote.footnoteId}
+          footnote={footnote}
+          number={index + 1}
+          footnoteTexts={footnoteTexts}
+          footnoteColours={footnoteColours}
+          getViews={getViews}
+        />
       ))}
     </section>
+  );
+}
+
+function Footnote({ footnote, number, footnoteTexts, footnoteColours, getViews }) {
+  const [colour, setColour] = useState(() => footnoteColours?.get(footnote.footnoteId) || "red");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    const updateColour = () => setColour(footnoteColours.get(footnote.footnoteId) || "red");
+    // Observes remote changes to footnote colour
+    footnoteColours.observe(updateColour);
+    updateColour();
+    return () => footnoteColours.unobserve(updateColour);
+  }, [footnoteColours, footnote.footnoteId]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const closeOnOutsideClick = (event) => {
+      if (!menuRef.current.contains(event.target) && !buttonRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  
+  }, [menuOpen]);
+
+  return (
+    <div className="pm-footnote">
+      <div className="pm-footnote-button-wrapper">
+        <button
+          ref={buttonRef}
+          type="button"
+          className={`pm-footnote-button pm-footnote-colour--${colour}`}
+          onClick={() => focusPreviewFootnote(footnote.footnoteId)}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            setMenuOpen(true);
+          }}
+        >
+          {number}
+        </button>
+        {menuOpen && (
+          <div className="pm-footnote-colour-menu" ref={menuRef}>
+            {["red", "yellow", "green"].map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={`pm-footnote-colour--${option}`}
+                onClick={() => {
+                  // Updates State for rerender
+                  setColour(option);
+                  // Sets YJS for syncing with other editors
+                  footnoteColours.set(footnote.footnoteId, option);
+                  setMenuOpen(false);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      <FootnoteText footnote={footnote} footnoteTexts={footnoteTexts} getViews={getViews} />
+    </div>
   );
 }
 
