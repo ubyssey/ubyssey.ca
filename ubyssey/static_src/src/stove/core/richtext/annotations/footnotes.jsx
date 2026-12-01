@@ -2,7 +2,7 @@
 
 // Note: Footnotes are currently excluded from wider page history, but work locally
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 import { Schema } from "prosemirror-model";
 import { EditorState, Plugin, TextSelection } from "prosemirror-state";
@@ -82,6 +82,7 @@ function sameFootnoteStructure(footnotes, renderedFootnotes) {
     && footnotes.length === renderedFootnotes.length
     && footnotes.every((footnote, index) => (
       footnote.footnoteId === renderedFootnotes[index].footnoteId
+      && footnote.colour === renderedFootnotes[index].colour
     ));
 }
 
@@ -92,23 +93,89 @@ function FootnotePanel({ footnotes, footnoteTexts, getViews, readOnly }) {
   return (
     <section className="pm-footnote-panel">
       {footnotes.map((footnote, index) => (
-        <div className="pm-footnote" key={footnote.footnoteId}>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              focusPreviewFootnote(footnote.footnoteId);
-            }}
-          >
-            {index + 1}
-          </button>
-          {readOnly ? (
-            <div className="pm-footnote-editor"><div className="ProseMirror" data-footnote-id={footnote.footnoteId} tabIndex={-1}>{footnote.text}</div></div>) : (
-            <FootnoteText footnote={footnote} footnoteTexts={footnoteTexts} getViews={getViews} />
-          )}
-        </div>
+        <Footnote
+          key={footnote.footnoteId}
+          footnote={footnote}
+          number={index + 1}
+          footnoteTexts={footnoteTexts}
+          getViews={getViews}
+          readOnly={readOnly}
+        />
       ))}
     </section>
+  );
+}
+
+function Footnote({ footnote, number, footnoteTexts, getViews, readOnly }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (readOnly) setMenuOpen(false);
+  }, [readOnly]);
+
+  useEffect(() => {
+    if (!menuOpen || readOnly) return;
+
+    const closeOnOutsideClick = (event) => {
+      if (!menuRef.current.contains(event.target) && !buttonRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  
+  }, [menuOpen, readOnly]);
+
+  return (
+    <div className="pm-footnote">
+      <div className="pm-footnote-button-wrapper">
+        <button
+          ref={buttonRef}
+          type="button"
+          className={`pm-footnote-button pm-footnote-colour--${footnote.colour || "red"}`}
+          onClick={() => focusPreviewFootnote(footnote.footnoteId)}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            if (!readOnly) setMenuOpen(true);
+          }}
+        >
+          {number}
+        </button>
+        {menuOpen && !readOnly && (
+          <div className="pm-footnote-colour-menu" ref={menuRef}>
+            {["red", "yellow", "green"].map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={`pm-footnote-colour--${option}`}
+                onClick={() => {
+                  updateFootnote(null, footnote.footnoteId, { colour: option }, getViews);
+                  setMenuOpen(false);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      {readOnly ? (
+        <div className="pm-footnote-editor"><div className="ProseMirror" data-footnote-id={footnote.footnoteId} tabIndex={-1}>{footnote.text}</div></div>) : (
+        <FootnoteText footnote={footnote} footnoteTexts={footnoteTexts} getViews={getViews} />
+      )}
+    </div>
   );
 }
 
@@ -161,7 +228,7 @@ function FootnoteText({ footnote, footnoteTexts, getViews }) {
             .setSelection(TextSelection.create(tr.doc, selection))
             .setMeta("addToHistory", false));
         }
-        updateFootnote(sourceInstance, footnote.footnoteId, nextText, getViews);
+        updateFootnote(sourceInstance, footnote.footnoteId, { text: nextText }, getViews);
       });
     };
     
@@ -259,6 +326,7 @@ export function readFootnoteAttrs(dom) {
   return {
     footnoteId: dom.getAttribute("data-footnote-id"),
     text: dom.getAttribute("data-footnote-text") || "",
+    colour: dom.getAttribute("data-footnote-colour") || null,
     anchor: dom.getAttribute("data-footnote-anchor") === "true",
   };
 }
@@ -268,6 +336,7 @@ export const footnoteMarkSpec = {
   attrs: {
     footnoteId: { default: null },
     text: { default: "" },
+    colour: { default: null },
     anchor: { default: false },
   },
   parseDOM: [{
@@ -280,6 +349,7 @@ export const footnoteMarkSpec = {
       "data-footnote-id": attrs.footnoteId || "",
       "data-footnote-text": attrs.text || "",
       "data-footnote-anchor": attrs.anchor ? "true" : "false",
+      "data-footnote-colour": attrs.colour || "",
     }, 0];
   },
 };
@@ -309,7 +379,7 @@ export function startFootnoteCommand(footnoteMark) {
 
     const marks = state.storedMarks || $from.marks();
     const footnoteId = uuidv4();
-    const mark = footnoteMark.create({ footnoteId, text: "", anchor: true });
+    const mark = footnoteMark.create({ footnoteId, text: "", colour: "red", anchor: true });
     dispatch(state.tr
       .replaceSelectionWith(state.schema.text(FOOTNOTE_ANCHOR_TEXT, [...marks.filter((item) => item.type !== footnoteMark), mark]), false)
       .removeStoredMark(footnoteMark)
@@ -326,20 +396,21 @@ function collectFootnotes(view) {
     footnotes.set(mark.attrs.footnoteId, {
       footnoteId: mark.attrs.footnoteId,
       text: mark.attrs.text || "",
+      colour: mark.attrs.colour || "red",
       view,
     });
   });
   return Array.from(footnotes.values());
 }
 
-function updateFootnote(sourceInstance, footnoteId, text, getViews) {
+function updateFootnote(sourceInstance, footnoteId, changes, getViews) {
   const targetViews = sourceInstance ? getViews().filter((targetView) => targetView.streamSource?.instance === sourceInstance) : getViews();
   let changed = false;
   for (const targetView of targetViews) {
     const ranges = [];
     const footnoteMark = visitFootnoteMarks(targetView, ({ mark, from, to }) => {
-      if (mark.attrs.footnoteId === footnoteId && mark.attrs.text !== text) {
-        ranges.push({ from, to, anchor: Boolean(mark.attrs.anchor) });
+      if (mark.attrs.footnoteId === footnoteId && Object.entries(changes).some(([key, value]) => mark.attrs[key] !== value)) {
+        ranges.push({ from, to, attrs: mark.attrs });
       }
     });
     if (!footnoteMark || !ranges.length) continue;
@@ -348,7 +419,7 @@ function updateFootnote(sourceInstance, footnoteId, text, getViews) {
     for (const range of ranges) {
       tr = tr
       .removeMark(range.from, range.to, footnoteMark)
-      .addMark(range.from, range.to, footnoteMark.create({ footnoteId, text, anchor: range.anchor }));
+      .addMark(range.from, range.to, footnoteMark.create({ ...range.attrs, ...changes }));
     }
     targetView.dispatch(tr);
     changed = true;
