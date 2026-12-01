@@ -27,7 +27,7 @@ import { Tooltip } from "react-tooltip";
 
 function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar}) {
 
-    const [articleLocked, setArticleLocked] = useState(page.limited_access);
+    const lockedStatus = page.limited_access && (!userGroups.includes("Senior Masthead") && !authorListContainsUser(page.article_authors, currentUser))
 
     let selectedClass = "";
 
@@ -50,21 +50,14 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
       }
     }
 
-    useEffect(()=>{
-      if (page.limited_access) {
-        setArticleLocked(
-          page.limited_access && !userGroups.includes("Senior Masthead") && !authorListContainsUser(page.article_authors, currentUser)
-        )
-      }
-    }, [page.limited_access, page.article_authors])
 
     return <tr key={page.pk} className={selectedClass}>
             <td className="slug-cell">
-              <a className={`slug-link slug-link--container ${articleLocked && 'slug-link--container-disabled'}`} target="_blank" href={ articleLocked || `${articleUrl.replace("1918", page.pk)}`}>
+              <a className={`slug-link slug-link--container ${lockedStatus && 'slug-link--container-disabled'}`} target="_blank" href={ lockedStatus || `${articleUrl.replace("1918", page.pk)}`}>
               {page["title"]}
               </a>
               <div className="slug-cell--button-panel">
-                { !articleLocked ? <>
+                { !lockedStatus ? <>
                   <button className="slug-cell--edit-button" onClick={() => setSidebar(SIDEBAR_TYPES.EDIT)}><PencilOutline
                     color={'#00000'} 
                     height={"18px"}
@@ -91,7 +84,7 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
               <div className={`slug-cell--story-type ${hasStoryType ? "slug-cell--story-type-active" : "slug-cell--story-type-empty"}`}>{hasStoryType ? storyTypeLabel(page["story_form"]) : ""}</div>
               </td>
             <td className="authors-cell"><AuthorsSelect 
-              disabled = {page.live || articleLocked}
+              disabled = {page.live || lockedStatus}
               currentAuthors={page.article_authors} 
               handleUpdateAuthors={(newAuthorList) => updateAuthors(page, newAuthorList, statuses[page.article_status].role, updatePage)}
               authorType={statuses[page.article_status].role}
@@ -100,7 +93,7 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
             </td>
             <td className={`deadline-cell`}>
               <div className="deadline-cell--container">
-              <DateInput className='deadline-cell--date-input' date={earliestIncompleteDeadline.date} handleUpdateDate={(newDate) => updateDeadline(page, {date: newDate, description: earliestIncompleteDeadline.description, completed: false}, updatePage)} disabled={page.live || articleLocked}/> 
+              <DateInput className='deadline-cell--date-input' date={earliestIncompleteDeadline.date} handleUpdateDate={(newDate) => updateDeadline(page, {date: newDate, description: earliestIncompleteDeadline.description, completed: false}, updatePage)} disabled={page.live || lockedStatus}/> 
                  <div className='deadline-cell--extended-indicator' data-tooltip-id={`deadline-additional-${page.pk}`}>{getDeadlineIcon(earliestIncompleteDeadline)}</div>
               </div>
               
@@ -128,8 +121,8 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
               
             </td>
               
-            <td><BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || articleLocked}/></td>
-            <td><ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || articleLocked}/></td>
+            <td><BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/></td>
+            <td><ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/></td>
             <td className="visuals-cell">
               <ImageOutline color={'#000000'} height="1.5em" width="1.5em" /> 
               <BrushOutline color={'#000000'} height="1.5em" width="1.5em" />
@@ -146,7 +139,6 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
 function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar}) {
 
   const rows = []
-  
   for (const [id, page] of allPages) { // [id, page]
     rows.push(
       ArticleRow({updatePage: updatePage, page: page, selectedArticleId: selectedArticleId, setSelectedArticleId: setSelectedArticleId, setActiveSidebar: setActiveSidebar})

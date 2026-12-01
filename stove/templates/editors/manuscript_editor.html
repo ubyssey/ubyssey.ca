@@ -68,6 +68,12 @@
     <details class="pm-sidebar-accordion__item" data-sidebar-accordion-item data-sidebar-accordion-key="notes">
       <summary>Notes</summary>
       <section class="pm-article-info-sidebar">
+        {% if self.assignment_folder %}  
+          <div class="pm-article-info-sidebar__note">
+            <strong>Assignment Folder</strong>
+            <div><a href="{{ self.assignment_folder|richtext }}" target="_blank" rel="noopener noreferrer">Open folder</a></div>
+          </div>
+        {% endif %}
         {% if self.assignment_memo %}
           <div class="pm-article-info-sidebar__note">
             <strong>Article Memo</strong>
