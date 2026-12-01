@@ -917,7 +917,7 @@ body {
 .pm-footnote-colour-menu {
     position: absolute;
     top: 0;
-    left: calc(100% + 4px);
+    left: 100%;
     z-index: 1;
     display: flex;
     gap: 4px;

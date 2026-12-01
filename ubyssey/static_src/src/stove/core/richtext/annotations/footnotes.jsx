@@ -142,16 +142,21 @@ function Footnote({ footnote, number, footnoteTexts, getViews, readOnly }) {
 
   return (
     <div className="pm-footnote">
-      <div className="pm-footnote-button-wrapper">
+      <div className="pm-footnote-button-wrapper"
+        onMouseEnter={(event) => {
+          event.preventDefault();
+          if (!readOnly) setMenuOpen(true);
+        }}
+        onMouseLeave={(event) => {
+          event.preventDefault();
+          setMenuOpen(false);
+        }}
+      >
         <button
           ref={buttonRef}
           type="button"
           className={`pm-footnote-button pm-footnote-colour--${footnote.colour || "red"}`}
           onClick={() => focusPreviewFootnote(footnote.footnoteId)}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            if (!readOnly) setMenuOpen(true);
-          }}
         >
           {number}
         </button>
