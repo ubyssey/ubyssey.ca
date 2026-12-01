@@ -23,8 +23,8 @@ export function showHistoryAnnotations(pageRoot) {
     }
 
     if (mark.hasAttribute("data-footnote-id")) {
-      const { footnoteId, text } = readFootnoteAttrs(mark);
-      if (footnoteId && !footnotes.has(footnoteId)) footnotes.set(footnoteId, { footnoteId, text });
+      const { footnoteId, text, colour } = readFootnoteAttrs(mark);
+      if (footnoteId && !footnotes.has(footnoteId)) footnotes.set(footnoteId, { footnoteId, text, colour });
     }
   });
 

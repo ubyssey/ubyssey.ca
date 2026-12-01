@@ -889,17 +889,49 @@ body {
     align-items: start;
 }
 
-.pm-footnote button {
+.pm-footnote-button-wrapper {
+    position: relative;
+    align-self: stretch;
+}
+
+.pm-footnote-button {
+    width: 100%;
+    height: 100%;
     font: 600 13px sans-serif;
     color: #fff;
     border: none;
     border-radius: 1px;
-    background-color: #3564a8;
-    height: 100%;
+    cursor: pointer;
 }
 
-.pm-footnote button:hover {
-    background-color: #4d7ab9;
+.pm-footnote-colour--red { background-color: #b62424; }
+.pm-footnote-colour--yellow { background-color: #e0b527; }
+.pm-footnote-button.pm-footnote-colour--yellow { color: #1b1b1b; }
+.pm-footnote-colour--green { background-color: #298341; }
+
+.pm-footnote-button:hover,
+.pm-footnote-colour-menu button:hover {
+    filter: brightness(1.1);
+}
+
+.pm-footnote-colour-menu {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    z-index: 1;
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+    background: #fff;
+    border: 1px solid #888;
+}
+
+.pm-footnote-colour-menu button {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #555;
+    cursor: pointer;
 }
 
 .pm-footnote-editor {
