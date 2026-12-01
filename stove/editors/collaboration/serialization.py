@@ -65,11 +65,13 @@ RICH_TEXT_SCHEMA = Schema({
                 "footnoteId": {"default": None},
                 "text": {"default": ""},
                 "anchor": {"default": False},
+                "colour": {"default": None},
             },
             "toDOM": lambda mark, inline: ["span", {
                 "data-footnote-id": mark.attrs["footnoteId"] or "",
                 "data-footnote-text": mark.attrs["text"] or "",
                 "data-footnote-anchor": "true" if mark.attrs["anchor"] else "false",
+                "data-footnote-colour": mark.attrs["colour"] or "",
             }, 0],
         },
     },
