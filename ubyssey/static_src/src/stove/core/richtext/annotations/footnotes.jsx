@@ -61,6 +61,17 @@ export function setupFootnoteSidebar(root, { getViews, footnoteTexts }) {
     );
   };
 
+  const resetFootnoteColoursButton = document.querySelector('[data-reset-footnote-colour-button]');
+  resetFootnoteColoursButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    window.confirm("Are you sure?");
+
+    let footnotes = historyFootnotes ?? getViews().flatMap((view) => collectFootnotes(view));
+    footnotes.every((footnote) => (
+      updateFootnote(null, footnote.footnoteId, { colour: "red" }, getViews)
+    ))
+  })
+
   footnoteTexts?.observe(update);
   update();
   return {
