@@ -1,46 +1,63 @@
 {% extends "editors/editor_base.html" %}
 {% load static %}
-{% load wagtailcore_tags %}
 
-{% block title %}{% if self.title %}{{ self.title }}{% else %}Homepage Editor{% endif%}{% endblock %}
-
+{% block title %}Homepage Editor{% endblock %}
 {% block editor_stylesheet %}
 <link rel="stylesheet" href="{% static 'ubyssey/css/stove/homepage_editor.css' %}">
 <script defer src="{% static 'ubyssey/js/stove/homepage_editor.js' %}"></script>
 {% endblock %}
-
 {% block editor_state %}
 {{ stream_editors|json_script:"stream-editors" }}
 {{ current_editor|json_script:"current-editor" }}
+{{ homepage_editor_state|json_script:"homepage-editor-state" }}
+{{ homepage_editor_stories|json_script:"homepage-editor-stories" }}
+{{ homepage_editor_lookout|json_script:"homepage-editor-lookout" }}
+{{ homepage_editor_sports|json_script:"homepage-editor-sports" }}
 {% endblock %}
-
 {% block editor_form_attributes %}
-    method="post"
-    class="homepage-editor"
-    data-page-form
-    data-page-id="{{ self.id }}"
+    method="post" class="homepage-editor" data-page-form data-page-id="{{ self.id }}"
     data-preview-url="{% url 'stove:editor_page_preview' self.id %}"
     data-restore-url="{% url 'stove:editor_page_restore' self.id %}"
     data-history-url="{% url 'stove:editor_page_revisions' self.id %}"
     data-save-revision-url="{% url 'stove:editor_page_save_revision' self.id %}"
-    data-page-options-url="{% url 'stove:manuscript_page_options' self.id %}"
+    data-publish-url="{% url 'stove:homepage_publish' %}"
 {% endblock %}
+{% block editor_extra_actions %}<button type="button" class="page-editor-topbar__button homepage-editor__publish" data-homepage-publish>Publish homepage</button>{% endblock %}
 
 {% block editor_content %}
-<aside class="metadata-editor metadata-editor--left"></aside>
-<aside class="metadata-editor metadata-editor--right"></aside>
-<main class="manuscript nav-border">
-    <div
-        id="page-shadow"
-        data-page-shadow
-        data-page-preview-class="homepage"
-        data-typekit-css="https://use.typekit.net/xqc5jbh.css"
-        data-bootstrap-css="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css"
-        data-shadow-editor-css="{% static 'ubyssey/css/stove/homepage_shadow_editor.css' %}"
-    >
-        <link data-page-stylesheet rel="stylesheet" href="{% static 'ubyssey/css/home.css' %}?v=redesign-page-edges-2" type="text/css" />
-        <link data-page-stylesheet rel="stylesheet" href="{% static 'ubyssey/css/stove/homepage_editor.css' %}" type="text/css" />
-        {% include "editors/preview/homepage_preview.html" %}
+<div data-collaborative-metadata hidden>
+  <input type="hidden" name="homepage_hero"><input type="hidden" name="homepage_styles">
+  <input type="hidden" name="homepage_games"><input type="hidden" name="homepage_dividers">
+</div>
+<aside class="homepage-desk" aria-label="Homepage controls">
+  <header class="homepage-desk__header"><span class="homepage-desk__eyebrow">Stove / Publishing</span><h1>Homepage editor</h1><p>Build the next homepage, then publish it when the lineup is ready.</p></header>
+  <nav class="homepage-desk__tabs" aria-label="Homepage areas">
+    <button type="button" data-desk-tab="hero" aria-current="page">Top fold</button>
+    <button type="button" data-desk-tab="games">Game Analyses</button>
+    <button type="button" data-desk-tab="dividers">Dividers</button>
+  </nav>
+  <section class="homepage-desk__pane" data-desk-pane="hero" aria-label="Top fold story manager">
+    <div class="homepage-desk__section-heading"><h2>Available stories</h2><button type="button" data-collapse-all>Expand all</button></div>
+    <p class="homepage-desk__hint">Ready and live stories can be placed. Stories in Copy are visible for planning.</p>
+    <div class="homepage-desk__filters">
+      <label>Search<input type="search" data-story-search placeholder="Headline or author"></label>
+      <label>Status<select data-story-status><option value="all">All statuses</option><option value="Ready">Ready</option><option value="Live">Live</option><option value="Copy">Copy</option></select></label>
+      <label>Section<select data-story-section><option value="all">All sections</option></select></label>
     </div>
-</main>
+    <div class="homepage-desk__stories" data-story-list aria-live="polite"></div>
+    <section class="homepage-desk__lookout"><div class="homepage-desk__section-heading"><h2>Five-day lookout</h2></div><p class="homepage-desk__hint">Planned Web pub deadlines, including stories still being edited.</p><div data-lookout-list></div></section>
+  </section>
+  <section class="homepage-desk__pane" data-desk-pane="games" aria-label="Game Analyses manager" hidden>
+    <div class="homepage-desk__section-heading"><h2>Game Analyses</h2></div>
+    <p class="homepage-desk__hint">Place up to four stories in the unfiltered panel. Sport filters show the latest live stories.</p>
+    <label class="homepage-desk__toggle"><input type="checkbox" data-games-enabled> Show Game Analyses on the homepage</label>
+    <fieldset class="homepage-desk__sports" data-active-sports><legend>Sports in the navigation</legend></fieldset>
+    <div class="homepage-desk__filters"><label>Search<input type="search" data-game-search placeholder="Headline or author"></label><label>Status<select data-game-status><option value="all">All statuses</option><option value="Ready">Ready</option><option value="Live">Live</option><option value="Copy">Copy</option></select></label><label>Sport<select data-game-sport><option value="all">All sports</option></select></label></div>
+    <div class="homepage-desk__stories" data-game-list aria-live="polite"></div>
+  </section>
+  <section class="homepage-desk__pane" data-desk-pane="dividers" aria-label="Divider manager" hidden><div class="homepage-desk__section-heading"><h2>Divider order</h2></div><p class="homepage-desk__hint">Three recent stories follow each divider. Move the dividers; their content stays the same.</p><ol class="homepage-desk__divider-list" data-divider-list></ol></section>
+  <section class="homepage-desk__style" data-style-editor hidden><div class="homepage-desk__section-heading"><h2 data-style-heading>Headline style</h2><button type="button" data-style-close aria-label="Close headline settings">×</button></div><p class="homepage-desk__hint">These settings affect this homepage slot only.</p><div class="homepage-desk__filters"><label>Meursault weight<select data-style-weight><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Extra bold</option></select></label><label>Meursault width<select data-style-width><option value="70">Condensed</option><option value="80">Compact</option><option value="90">Standard</option><option value="100">Wide</option></select></label><label>Horizontal<select data-style-horizontal><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></label><label>Vertical<select data-style-vertical><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option></select></label></div></section>
+</aside>
+<main class="homepage-stage nav-border" aria-label="Homepage preview"><div class="homepage-stage__header"><div><strong>Homepage preview</strong><span>Draft changes appear here before publication.</span></div><span class="homepage-stage__status" data-stage-status>Connecting…</span></div><div class="homepage-stage__canvas"><div id="page-shadow" data-page-shadow data-page-preview-class="homepage" data-typekit-css="https://use.typekit.net/xqc5jbh.css" data-bootstrap-css="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" data-shadow-editor-css="{% static 'ubyssey/css/stove/homepage_editor.css' %}"><link data-page-stylesheet rel="stylesheet" href="{% static 'ubyssey/css/home.css' %}?v=redesign-page-edges-2" type="text/css"><link data-page-stylesheet rel="stylesheet" href="{% static 'ubyssey/css/stove/homepage_editor.css' %}" type="text/css">{% include "editors/preview/homepage_preview.html" %}</div></div></main>
+<dialog class="homepage-drop-dialog" data-drop-dialog aria-labelledby="drop-dialog-heading"><h2 id="drop-dialog-heading">Place this story</h2><p data-drop-description></p><div class="homepage-drop-dialog__actions"><button type="button" data-drop-action="replace">Replace this story</button><button type="button" data-drop-action="push">Push later stories down</button><button type="button" data-drop-action="cancel">Cancel</button></div></dialog>
 {% endblock %}

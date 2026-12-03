@@ -27,6 +27,7 @@ from pycrdt import Array, Doc, Map
 from django.db.models import Min
 
 from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied
 
 from stove.editors.collaboration.persistence import (
     ASSIGNMENT_AUTHOR_ROLES,
@@ -46,6 +47,8 @@ from stove.editors.manuscript.forms.metadata import PAGE_FORM_FIELDS, create_for
 from stove.editors.manuscript.schema import get_streamfield_editors
 from stove.editors.manuscript.preview import prepare_manuscript_preview
 from stove.editors.homepage.preview import prepare_homepage_preview
+from stove.editors.homepage.editor import editor_state, editor_stories
+from ubyssey.sports import GAME_ANALYSIS_ACTIVE_SPORT_CHOICES
 from stove.editors.manuscript.submission import process_editor_forms
 from stove.editors.collaboration.revisions import (
     restore_page_revision,
@@ -616,20 +619,41 @@ def manuscript_page_options(request, page_id):
 @login_required
 def homepage_editor(request):
     site = Site.find_for_request(request)
-    page = get_object_or_404(HomePage, pk=site.root_page_id).specific
+    live_page = get_object_or_404(HomePage, pk=site.root_page_id).specific
+    if not live_page.permissions_for_user(request.user).can_edit():
+        raise PermissionDenied
+    page = live_page.get_latest_revision_as_object()
     last_saved_page = PageCollaboration.objects.filter(page_id=site.root_page_id).only("updated_at").first()
     context = page.get_context(request)
+    stories, lookout = editor_stories(page)
     context.update({
         "self": page,
+        "homepage_editor_state": editor_state(page),
+        "homepage_editor_stories": stories,
+        "homepage_editor_lookout": lookout,
+        "homepage_editor_sports": GAME_ANALYSIS_ACTIVE_SPORT_CHOICES,
         "current_editor": {
             "id": request.user.pk,
             "name": get_user_display_name(request.user),
             "avatar_url": avatar_url(request.user, size=64),
         },
-        "stream_editors": get_streamfield_editors(page),
+        "stream_editors": {},
         "last_saved_page": last_saved_page,
     })
     return render(request, "editors/homepage_editor.html", context)
+
+
+@login_required
+@require_POST
+def homepage_publish(request):
+    site = Site.find_for_request(request)
+    page = get_object_or_404(HomePage, pk=site.root_page_id).specific
+    if not page.permissions_for_user(request.user).can_publish():
+        raise PermissionDenied
+    revision, errors = save_manual_page_revision(page.pk, request.POST, request.user, action="publish")
+    if errors or revision is None:
+        return JsonResponse({"errors": errors or {"__all__": ["Could not publish the homepage."]}}, status=422)
+    return JsonResponse({"ok": True, "revision": str(revision.pk)})
 
 
 @login_required
