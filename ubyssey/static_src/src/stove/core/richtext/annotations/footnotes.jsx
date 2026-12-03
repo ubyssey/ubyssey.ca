@@ -67,9 +67,9 @@ export function setupFootnoteSidebar(root, { getViews, footnoteTexts }) {
     window.confirm("Are you sure?");
 
     let footnotes = historyFootnotes ?? getViews().flatMap((view) => collectFootnotes(view));
-    footnotes.every((footnote) => (
+    footnotes.forEach((footnote) => {
       updateFootnote(null, footnote.footnoteId, { colour: "red" }, getViews)
-    ))
+    })
   })
 
   footnoteTexts?.observe(update);
