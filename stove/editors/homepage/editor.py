@@ -32,7 +32,20 @@ def can_place(article, game=False):
     return (article.live or article.article_status in EDITABLE_STATUS) and is_game_analysis(article) == game
 
 
-def editor_state(page):
+def legacy_panel_sports(page):
+    sports = {}
+    for block in page.game_analysis:
+        if block.block_type != "panel":
+            continue
+        for entry in block.value.get("articles", []):
+            article = entry.get("article")
+            sport = entry.get("sport")
+            if article and sport in ACTIVE_SPORTS:
+                sports[article.pk] = sport
+    return sports
+
+
+def editor_state(page, displayed_articles=None):
     panel = next((block for block in page.game_analysis if block.block_type == "panel"), None)
     value = panel.value if panel else {}
     selected = []
@@ -45,8 +58,20 @@ def editor_state(page):
 
         selected = [article.pk for article in chronological_articles(ACTIVE_SPORTS)]
 
+    hero = [getattr(page, f"redesign_hero_{slot}_id") for slot in SLOTS]
+    if displayed_articles is not None:
+        # The existing CMS can leave hero slots unset while the public page
+        # fills them from the curated stream. Start Stove from what is visible.
+        hero = [article.pk if article and isinstance(article.pk, int) else None
+                for article in displayed_articles[:len(SLOTS)]]
+        hero = (hero + [None] * len(SLOTS))[:len(SLOTS)]
+
+    # Public Game Analysis cards close gaps between selected articles. Keep
+    # the draft lineup in the same order and shape as the published panel.
+    selected = [article_id for article_id in selected if article_id]
+
     return {
-        "hero": [getattr(page, f"redesign_hero_{slot}_id") for slot in SLOTS],
+        "hero": hero,
         "styles": page.redesign_hero_styles or {},
         "games": {
             "enabled": page.game_analysis_enabled,
@@ -103,6 +128,7 @@ def apply_homepage_form(page, data):
         game_ids = [int(value) if value else None for value in games.get("articles", [])]
     except (TypeError, ValueError):
         return {"homepage_hero": ["Story choices must be valid articles."]}
+    game_ids = ([value for value in game_ids if value is not None] + [None] * 4)[:4]
     sports = games.get("sports", [])
     if (len([value for value in hero_ids if value]) != len(set(value for value in hero_ids if value))
             or len([value for value in game_ids if value]) != len(set(value for value in game_ids if value))
@@ -129,15 +155,7 @@ def apply_homepage_form(page, data):
 
     selected = ArticlePage.objects.filter(pk__in=set(hero_ids + game_ids) - {None}).specific()
     by_id = {article.pk: article for article in selected}
-    legacy_sports = {}
-    for block in page.game_analysis:
-        if block.block_type != "panel":
-            continue
-        for entry in block.value.get("articles", []):
-            article = entry.get("article")
-            sport = entry.get("sport")
-            if article and sport in ACTIVE_SPORTS:
-                legacy_sports[article.pk] = sport
+    legacy_sports = legacy_panel_sports(page)
     if any(value and (value not in by_id or not can_place(by_id[value])) for value in hero_ids):
         errors["homepage_hero"] = ["Top stories must be Ready or live, and cannot be Game Analyses."]
     if any(value and (value not in by_id or not can_place(by_id[value], game=True)
@@ -172,7 +190,7 @@ def apply_homepage_form(page, data):
     return {}
 
 
-def story_card(article):
+def story_card(article, fallback_sport=""):
     specific = article.specific
     category = getattr(specific, "category_page", None)
     featured = specific.featured_media.first()
@@ -182,6 +200,8 @@ def story_card(article):
             image_url = featured.image.get_rendition("fill-320x220").url
         except Exception:
             image_url = ""
+    sport = getattr(specific, "covered_sport", "") or fallback_sport
+    game = is_game_analysis(specific)
     return {
         "id": specific.pk,
         "title": html.unescape(strip_tags(specific.title)),
@@ -191,16 +211,14 @@ def story_card(article):
         "beat": category.title if category else "",
         "image": image_url,
         "status": "Live" if specific.live else specific.get_article_status_display(),
-        "draggable": can_place(specific, game=is_game_analysis(specific)) and (
-            not is_game_analysis(specific) or specific.covered_sport in ACTIVE_SPORTS
-        ),
-        "game_analysis": is_game_analysis(specific),
-        "sport": getattr(specific, "covered_sport", "") or "",
+        "draggable": can_place(specific, game=game) and (not game or sport in ACTIVE_SPORTS),
+        "game_analysis": game,
+        "sport": sport,
         "url": specific.url if specific.live else "",
     }
 
 
-def editor_stories(homepage):
+def editor_stories(homepage, state=None):
     now = timezone.localdate()
     until = now + timedelta(days=4)
     recently_live = timezone.now() - timedelta(days=30)
@@ -209,7 +227,7 @@ def editor_stories(homepage):
         | Q(live=True, first_published_at__gte=recently_live)
     ).order_by("-last_modified_at", "-pk")
     candidates = list(base.specific())
-    state = editor_state(homepage)
+    state = state or editor_state(homepage)
     selected_ids = set(state["hero"] + state["games"]["articles"]) - {None}
     lookout_articles = ArticlePage.objects.descendant_of(homepage).filter(
         Q(article_status__in=LOOKOUT_STATUS) | Q(live=True)
@@ -225,10 +243,11 @@ def editor_stories(homepage):
             continue
         planned.setdefault(deadline.article_page_id, timezone.localtime(deadline.date).date().isoformat())
 
-    by_id = {article.pk: story_card(article) for article in candidates}
+    legacy_sports = legacy_panel_sports(homepage)
+    by_id = {article.pk: story_card(article, legacy_sports.get(article.pk, "")) for article in candidates}
     missing_ids = (set(planned) | selected_ids) - set(by_id)
     for article in ArticlePage.objects.filter(pk__in=missing_ids).specific():
-        by_id[article.pk] = story_card(article)
+        by_id[article.pk] = story_card(article, legacy_sports.get(article.pk, ""))
     for article_id, day in planned.items():
         if article_id in by_id:
             by_id[article_id]["web_pub_day"] = day

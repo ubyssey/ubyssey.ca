@@ -277,8 +277,14 @@ document.addEventListener("DOMContentLoaded", async () => {
       list.splice(Math.min(index, list.length), 0, storyId);
       list.length = Math.min(list.length, mode === "game" ? 4 : 5);
     }
-    if (mode === "game") commit(key, { ...state.games, articles: [...list, null, null, null, null].slice(0, 4) });
-    else commit(key, list);
+    if (mode === "game") {
+      // The public panel closes gaps between stories, so keep draft positions
+      // compact too. Empty drop targets are still shown while dragging.
+      const compact = list.filter(Boolean);
+      commit(key, {
+        ...state.games, articles: [...compact, null, null, null, null].slice(0, 4),
+      });
+    } else commit(key, list);
   };
 
   const requestDrop = (mode, index, storyId) => {
@@ -468,7 +474,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     beforeSave: () => { pageEditorState.users.kickOtherUsers(); return pageEditorState.users.waitForOtherUsersToLeave(); },
   });
 
-  form.querySelector("[data-homepage-publish]").addEventListener("click", async (event) => {
+  form.querySelector("[data-homepage-publish]")?.addEventListener("click", async (event) => {
     if (!window.confirm("Publish the homepage now? Selected Ready stories will also be published.")) return;
     const button = event.currentTarget;
     button.disabled = true;

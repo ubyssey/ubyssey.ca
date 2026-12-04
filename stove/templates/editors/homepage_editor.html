@@ -22,7 +22,7 @@
     data-save-revision-url="{% url 'stove:editor_page_save_revision' self.id %}"
     data-publish-url="{% url 'stove:homepage_publish' %}"
 {% endblock %}
-{% block editor_extra_actions %}<button type="button" class="page-editor-topbar__button homepage-editor__publish" data-homepage-publish>Publish homepage</button>{% endblock %}
+{% block editor_extra_actions %}{% if homepage_can_publish %}<button type="button" class="page-editor-topbar__button homepage-editor__publish" data-homepage-publish>Publish homepage</button>{% endif %}{% endblock %}
 
 {% block editor_content %}
 <div data-collaborative-metadata hidden>

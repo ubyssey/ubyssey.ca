@@ -198,6 +198,7 @@ body {
 // The following rules are loaded into the shadow preview as well.
 [data-homepage-slot], [data-homepage-game-slot] { position:relative; }
 [data-homepage-slot] { min-width:0; }
+:host(.is-dragging-hero) [data-homepage-slot]:empty { min-height:100px; }
 [data-homepage-slot].is-selected { outline:2px solid #253976; outline-offset:2px; }
 [data-homepage-game-slot].is-selected { outline:2px solid #253976; outline-offset:2px; }
 [data-homepage-slot]:hover { outline:1px solid #7f91bc; outline-offset:2px; cursor:pointer; }
