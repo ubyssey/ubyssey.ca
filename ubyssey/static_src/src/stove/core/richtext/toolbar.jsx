@@ -8,6 +8,9 @@ import { startFootnoteCommand, startCommentCommand } from "./annotations/index.j
 import { promptLinkCommand } from "./link_dialog.jsx";
 import { suggestionModeIsActive, toggleSuggestionMode } from "./plugins.js";
 
+const SHOW_LAYOUT_OPTIONS_STORAGE_KEY = "manuscript-show-layout-options";
+const LAYOUT_OPTION_STORAGE_KEY = "manuscript-layout-option";
+
 const TOOLBAR_ITEMS = [
   ["undo", "↶", "Undo"],
   ["redo", "↷", "Redo"],
@@ -23,6 +26,12 @@ const TOOLBAR_ITEMS = [
   ["suggestionMode", "Suggest", "Toggle suggestion mode"],
   ["footnote", "Footnote", "Footnote"],
 ];
+
+function layoutOptions(key) {
+  // Should make this work for homepage etc
+  window.localStorage.setItem(LAYOUT_OPTION_STORAGE_KEY, key);
+  document.querySelector(".manuscript-editor").setAttribute("data-manuscript-sidebars-hidden", key);
+}
 
 export function createEditorToolbar(root, {
   view = null,
@@ -46,6 +55,7 @@ export function createEditorToolbar(root, {
         onHistoryCommand={onHistoryCommand}
         extraControls={renderExtraControls()}
         rightControls={renderRightControls()}
+        layoutControls={renderLayoutControls()}
         toolbarItems={toolbarItems}
         refresh={update}
       />,
@@ -69,6 +79,26 @@ export function createEditorToolbar(root, {
     return true;
   }
 
+  const showLayoutOptionsToggle = document.querySelector("#show-layout-options-toggle");
+
+  const setShowLayoutOptions = () => {
+    window.localStorage.setItem(SHOW_LAYOUT_OPTIONS_STORAGE_KEY, String(showLayoutOptionsToggle.checked));
+  };
+
+  showLayoutOptionsToggle.checked = window.localStorage.getItem(SHOW_LAYOUT_OPTIONS_STORAGE_KEY) == "true";
+
+  showLayoutOptionsToggle.addEventListener("change", () => {
+    setShowLayoutOptions();
+    update();
+  })
+
+  let currentLayoutOption = window.localStorage.getItem(LAYOUT_OPTION_STORAGE_KEY);
+  if(currentLayoutOption == null || currentLayoutOption == undefined) {
+    window.localStorage.setItem(LAYOUT_OPTION_STORAGE_KEY, "none");
+    currentLayoutOption = "none";
+  }
+  layoutOptions(currentLayoutOption);
+
   update();
   return {
     setView(nextView) {
@@ -84,7 +114,7 @@ export function createEditorToolbar(root, {
   };
 }
 
-function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls, rightControls, toolbarItems }) {
+function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls, rightControls, layoutControls, toolbarItems }) {
 
   return (
     <div className="pm-editor-toolbar">
@@ -119,6 +149,7 @@ function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls
           );
         })}
         {extraControls}
+        {window.localStorage.getItem(SHOW_LAYOUT_OPTIONS_STORAGE_KEY) == "true" && layoutControls}
       </div>
       {rightControls && <div className="pm-editor-toolbar__selection">{rightControls}</div>}
     </div>
@@ -199,4 +230,30 @@ function sharedHistoryCommand(history, action) {
     if (!dispatch) return action === "undo" ? history.canUndo() : history.canRedo();
     return history[action]();
   };
+}
+
+function renderLayoutControls() {
+  return (
+    <>
+      <span className="pm-editor-toolbar__separator" aria-hidden="true"></span>
+      {
+        [["left", "L", "Left"], 
+        ["both", "B", "Both"], 
+        ["right", "R", "Right"],
+        ["none", "N", "None"]].map(([key, label, title]) => {
+          return (
+            <button
+              key={key}
+              title={title}
+              type="button"
+              className={`pm-editor-toolbar__button pm-editor-toolbar__button--${key}`}
+              onClick={() => layoutOptions(key)}
+            >
+              {label}
+            </button>
+          )
+        })
+      }
+    </>
+  );
 }
