@@ -241,6 +241,8 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
     top: var(--topbar-height, 48px);
     z-index: 20;
     background: var(--background, white);
+    max-width: calc(60vw - 24px);
+    margin: 0 auto;
 }
 
 .pm-page-toolbar:empty {
