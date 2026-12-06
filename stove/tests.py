@@ -20,10 +20,12 @@ class HomepageEditorTests(SimpleTestCase):
 
         hero = SimpleNamespace(pk=42, live=True, article_status="ready", story_form="", covered_sport="")
         game = SimpleNamespace(pk=43, live=True, article_status="ready", story_form="game-analysis", covered_sport="soccer-w")
+        legacy_hero = SimpleNamespace(pk=44, live=True, article_status="ready", story_form="game-analysis", covered_sport="soccer-w")
         hero.specific = hero
         game.specific = game
+        legacy_hero.specific = legacy_hero
         data = {
-            "homepage_hero": json.dumps([42, None, None, None, None]),
+            "homepage_hero": json.dumps([42, 44, None, None, None]),
             "homepage_styles": json.dumps({}),
             "homepage_games": json.dumps({
                 "enabled": True,
@@ -32,13 +34,22 @@ class HomepageEditorTests(SimpleTestCase):
             }),
             "homepage_dividers": json.dumps(["print", "newsletter", "podcast", "margins"]),
         }
-        with patch("stove.editors.homepage.editor.ArticlePage.objects.filter") as selected:
-            selected.return_value.specific.return_value = [hero, game]
+        with patch("stove.editors.homepage.editor.ArticlePage.objects.filter") as selected, \
+                patch.object(page, "get_articles_above_fold", return_value=[legacy_hero]):
+            selected.return_value.specific.return_value = [hero, game, legacy_hero]
             self.assertEqual(apply_homepage_form(page, data), {})
 
         self.assertEqual(page.redesign_hero_top_left_id, 42)
+        self.assertEqual(page.redesign_hero_bottom_left_id, 44)
         self.assertEqual(page.homepage_divider_order[:2], ["print", "newsletter"])
         self.assertEqual(page.game_analysis.raw_data[0]["value"]["active_sports"], list(ACTIVE_SPORTS))
+
+        new_game = SimpleNamespace(pk=45, live=True, article_status="ready", story_form="game-analysis")
+        new_game.specific = new_game
+        data["homepage_hero"] = json.dumps([45, 44, None, None, None])
+        with patch("stove.editors.homepage.editor.ArticlePage.objects.filter") as selected:
+            selected.return_value.specific.return_value = [new_game, legacy_hero, game]
+            self.assertIn("homepage_hero", apply_homepage_form(page, data))
 
     def test_game_analysis_slot_placeholders_survive_streamfield_round_trip(self):
         page = HomePage(game_analysis=[{

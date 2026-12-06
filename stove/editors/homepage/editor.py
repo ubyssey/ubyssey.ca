@@ -51,6 +51,21 @@ def normalized_active_sports(sports, enabled=True):
     return valid or (list(ACTIVE_SPORTS) if enabled else [])
 
 
+def existing_hero_ids(page):
+    """Keep legacy curated stories movable until an editor replaces them."""
+    ids = {getattr(page, f"redesign_hero_{slot}_id") for slot in SLOTS}
+    curated = []
+    for article in page.get_articles_above_fold():
+        if not article:
+            continue
+        article_id = article.pk if hasattr(article, "pk") else int(article)
+        if article_id not in curated:
+            curated.append(article_id)
+        if len(curated) == len(SLOTS):
+            break
+    return ids | set(curated)
+
+
 def editor_state(page, displayed_articles=None):
     panel = next((block for block in page.game_analysis if block.block_type == "panel"), None)
     value = panel.value if panel else {}
@@ -161,7 +176,11 @@ def apply_homepage_form(page, data):
     selected = ArticlePage.objects.filter(pk__in=set(hero_ids + game_ids) - {None}).specific()
     by_id = {article.pk: article for article in selected}
     legacy_sports = legacy_panel_sports(page)
-    if any(value and (value not in by_id or not can_place(by_id[value])) for value in hero_ids):
+    retained_hero_ids = existing_hero_ids(page)
+    if any(value and (value not in by_id or not (
+        can_place(by_id[value]) or
+        (value in retained_hero_ids and (by_id[value].live or by_id[value].article_status in EDITABLE_STATUS))
+    )) for value in hero_ids):
         errors["homepage_hero"] = ["Top stories must be Ready or live, and cannot be Game Analyses."]
     if any(value and (value not in by_id or not can_place(by_id[value], game=True)
                       or (getattr(by_id[value], "covered_sport", "") or legacy_sports.get(value)) not in ACTIVE_SPORTS)
