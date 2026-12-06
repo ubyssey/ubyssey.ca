@@ -107,6 +107,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   let pendingDrop = null;
   const dialog = form.querySelector("[data-drop-dialog]");
   const stageStatus = form.querySelector("[data-stage-status]");
+  const stageCanvas = form.querySelector(".homepage-stage__canvas");
+
+  // The public navigation listens to window scroll. The editor scrolls its
+  // own canvas, so mirror that compact state inside the preview instead.
+  const updatePreviewNavigation = () => {
+    pageRoot.querySelector("[data-home-nav]")?.classList.toggle("is-compact", stageCanvas.scrollTop > 170);
+  };
+  stageCanvas.addEventListener("scroll", updatePreviewNavigation, { passive: true });
 
   const readState = () => {
     try {
@@ -446,6 +454,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   new MutationObserver(() => {
     decoratePreview();
+    updatePreviewNavigation();
     stageStatus.textContent = "Preview updated";
   }).observe(pageRoot.querySelector("[data-page-preview-content]"), { childList: true });
 
@@ -456,6 +465,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   state = readState();
   renderAll();
+  updatePreviewNavigation();
   stageStatus.textContent = "Ready to edit";
   preview.mount();
   setupRevisionHistory(form, {
@@ -493,5 +503,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       button.disabled = false;
     }
   });
-  document.addEventListener("editor-save-failed", () => { stageStatus.textContent = "Preview could not update. Check your changes."; });
+  document.addEventListener("editor-save-failed", (event) => {
+    const message = Object.values(event.detail || {}).flat()
+      .map((item) => typeof item === "string" ? item : item?.message)
+      .find(Boolean);
+    stageStatus.textContent = message || "Preview could not update. Check your changes.";
+  });
 });

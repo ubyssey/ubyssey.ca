@@ -3,18 +3,13 @@ body {
     background: #fff;
 }
 
-.homepage {
-    grid-column: 2;
-    grid-row: 2;
-    position: relative;
-    z-index: 0;
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    justify-content: center;
-    padding: 0 12px;
-    box-sizing: border-box;
-    background-color: #fff;
+// Font faces declared inside a shadow root are not reliably registered for
+// the document. Keep the homepage masthead font available to the preview.
+@font-face {
+    font-family: "Agincourt Std";
+    src: url("../../fonts/AgincourtStd-Regular.otf") format("opentype");
+    font-weight: 400;
+    font-display: swap;
 }
 
 .nav-border {
@@ -196,6 +191,19 @@ body {
 .homepage-editor.page-editor--history .homepage-desk, .homepage-editor.page-editor--history .homepage-editor__publish { pointer-events:none; opacity:.5; }
 
 // The following rules are loaded into the shadow preview as well.
+:host {
+  --hp-bg: #fff;
+  --hp-text: #000;
+  --hp-rule: #d6deed;
+  --hp-navy: #081839;
+  --hp-menu-bg: rgba(255, 255, 255, .98);
+  --hp-menu-text: #333;
+  --hp-menu-rule: #bac7db;
+}
+.page-shadow-preview {
+  background: var(--hp-bg);
+  color: var(--hp-text);
+}
 [data-homepage-slot], [data-homepage-game-slot] { position:relative; }
 [data-homepage-slot] { min-width:0; }
 :host(.is-dragging-hero) [data-homepage-slot]:empty { min-height:100px; }
