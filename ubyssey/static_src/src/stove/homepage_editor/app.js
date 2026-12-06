@@ -356,7 +356,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   for (const selector of ["[data-story-search]", "[data-story-status]", "[data-story-section]", "[data-game-search]", "[data-game-status]", "[data-game-sport]"]) {
     form.querySelector(selector).addEventListener("input", () => renderCandidates(selector.includes("game")));
   }
-  form.querySelector("[data-games-enabled]").addEventListener("change", (event) => commit("games", { ...state.games, enabled: event.target.checked }));
+  form.querySelector("[data-games-enabled]").addEventListener("change", (event) => commit("games", {
+    ...state.games,
+    enabled: event.target.checked,
+    sports: event.target.checked && !state.games.sports.length ? sports.map(([value]) => value) : state.games.sports,
+  }));
   form.querySelector("[data-active-sports]").addEventListener("change", (event) => {
     if (!event.target.matches("[data-active-sport]")) return;
     const chosen = [...form.querySelectorAll("[data-active-sport]:checked")].map((input) => input.value);
@@ -464,6 +468,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAll();
   });
   state = readState();
+  // Existing collaborative drafts may still carry a sport removed from the
+  // current Game Analyses navigation. Persist the same cleaned selection the
+  // server and public panel use before the first preview request.
+  const activeSportIds = sports.map(([value]) => value);
+  const supportedSports = [...new Set((Array.isArray(state.games.sports) ? state.games.sports : [])
+    .filter((sport) => activeSportIds.includes(sport)))];
+  if (state.games.enabled && !supportedSports.length) supportedSports.push(...activeSportIds);
+  if (JSON.stringify(state.games.sports) !== JSON.stringify(supportedSports)) {
+    const field = form.elements.homepage_games;
+    field.value = JSON.stringify({ ...state.games, sports: supportedSports });
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    state = readState();
+  }
   renderAll();
   updatePreviewNavigation();
   stageStatus.textContent = "Ready to edit";

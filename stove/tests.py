@@ -1,5 +1,6 @@
 import json
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
@@ -8,6 +9,35 @@ from stove.editors.homepage.editor import apply_homepage_form, editor_state, leg
 
 
 class HomepageEditorTests(SimpleTestCase):
+    def test_legacy_sports_do_not_block_story_and_divider_edits(self):
+        page = HomePage(game_analysis=[{
+            "type": "panel",
+            "value": {"active_sports": ["rugby-w", "soccer-w"], "articles": []},
+        }], game_analysis_enabled=True)
+        self.assertEqual(editor_state(page)["games"]["sports"], ["soccer-w"])
+
+        hero = SimpleNamespace(pk=42, live=True, article_status="ready", story_form="", covered_sport="")
+        game = SimpleNamespace(pk=43, live=True, article_status="ready", story_form="game-analysis", covered_sport="soccer-w")
+        hero.specific = hero
+        game.specific = game
+        data = {
+            "homepage_hero": json.dumps([42, None, None, None, None]),
+            "homepage_styles": json.dumps({}),
+            "homepage_games": json.dumps({
+                "enabled": True,
+                "sports": ["rugby-w", "soccer-w", "soccer-w"],
+                "articles": [43, None, None, None],
+            }),
+            "homepage_dividers": json.dumps(["print", "newsletter", "podcast", "margins"]),
+        }
+        with patch("stove.editors.homepage.editor.ArticlePage.objects.filter") as selected:
+            selected.return_value.specific.return_value = [hero, game]
+            self.assertEqual(apply_homepage_form(page, data), {})
+
+        self.assertEqual(page.redesign_hero_top_left_id, 42)
+        self.assertEqual(page.homepage_divider_order[:2], ["print", "newsletter"])
+        self.assertEqual(page.game_analysis.raw_data[0]["value"]["active_sports"], ["soccer-w"])
+
     def test_game_analysis_slot_placeholders_survive_streamfield_round_trip(self):
         page = HomePage(game_analysis=[{
             "type": "panel",

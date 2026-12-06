@@ -45,6 +45,12 @@ def legacy_panel_sports(page):
     return sports
 
 
+def normalized_active_sports(sports, enabled=True):
+    """Match the public panel's supported sports while preserving editor order."""
+    valid = list(dict.fromkeys(sport for sport in sports if sport in ACTIVE_SPORTS))
+    return valid or (list(ACTIVE_SPORTS) if enabled else [])
+
+
 def editor_state(page, displayed_articles=None):
     panel = next((block for block in page.game_analysis if block.block_type == "panel"), None)
     value = panel.value if panel else {}
@@ -75,7 +81,7 @@ def editor_state(page, displayed_articles=None):
         "styles": page.redesign_hero_styles or {},
         "games": {
             "enabled": page.game_analysis_enabled,
-            "sports": list(value.get("active_sports") or ACTIVE_SPORTS),
+            "sports": normalized_active_sports(value.get("active_sports") or [], page.game_analysis_enabled),
             "articles": (selected[:4] + [None] * 4)[:4],
         },
         "dividers": page.homepage_divider_order or list(DIVIDERS),
@@ -135,12 +141,11 @@ def apply_homepage_form(page, data):
             or any(value is not None and value <= 0 for value in game_ids)
             or any(value is not None and value <= 0 for value in hero_ids)):
         return {"homepage_hero": ["A story may occupy only one position in its panel."]}
-    if not isinstance(sports, list) or any(not isinstance(sport, str) for sport in sports) or len(sports) != len(set(sports)) or any(sport not in ACTIVE_SPORTS for sport in sports):
+    if not isinstance(sports, list) or any(not isinstance(sport, str) for sport in sports):
         return {"homepage_games": ["Choose valid sports for the navigation."]}
     if not isinstance(games.get("enabled"), bool):
         return {"homepage_games": ["Invalid Game Analyses visibility."]}
-    if games["enabled"] and not sports:
-        return {"homepage_games": ["Select at least one active sport when Game Analyses is visible."]}
+    sports = normalized_active_sports(sports, games["enabled"])
 
     if not isinstance(styles, dict) or any(
         slot not in SLOTS + HomePage.GAME_SLOTS or not isinstance(style, dict)
