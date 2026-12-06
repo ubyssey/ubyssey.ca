@@ -107,6 +107,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   let pendingDrop = null;
   const dialog = form.querySelector("[data-drop-dialog]");
   const stageStatus = form.querySelector("[data-stage-status]");
+  const stageCanvas = form.querySelector(".homepage-stage__canvas");
+
+  // The public navigation listens to window scroll. The editor scrolls its
+  // own canvas, so mirror that compact state inside the preview instead.
+  const updatePreviewNavigation = () => {
+    pageRoot.querySelector("[data-home-nav]")?.classList.toggle("is-compact", stageCanvas.scrollTop > 170);
+  };
+  stageCanvas.addEventListener("scroll", updatePreviewNavigation, { passive: true });
 
   const readState = () => {
     try {
@@ -348,7 +356,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   for (const selector of ["[data-story-search]", "[data-story-status]", "[data-story-section]", "[data-game-search]", "[data-game-status]", "[data-game-sport]"]) {
     form.querySelector(selector).addEventListener("input", () => renderCandidates(selector.includes("game")));
   }
-  form.querySelector("[data-games-enabled]").addEventListener("change", (event) => commit("games", { ...state.games, enabled: event.target.checked }));
+  form.querySelector("[data-games-enabled]").addEventListener("change", (event) => commit("games", {
+    ...state.games,
+    enabled: event.target.checked,
+    sports: event.target.checked && !state.games.sports.length ? sports.map(([value]) => value) : state.games.sports,
+  }));
   form.querySelector("[data-active-sports]").addEventListener("change", (event) => {
     if (!event.target.matches("[data-active-sport]")) return;
     const chosen = [...form.querySelectorAll("[data-active-sport]:checked")].map((input) => input.value);
@@ -446,6 +458,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   new MutationObserver(() => {
     decoratePreview();
+    updatePreviewNavigation();
     stageStatus.textContent = "Preview updated";
   }).observe(pageRoot.querySelector("[data-page-preview-content]"), { childList: true });
 
@@ -455,7 +468,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAll();
   });
   state = readState();
+  // Existing collaborative drafts may still carry a sport removed from the
+  // current Game Analyses navigation. Persist the same cleaned selection the
+  // server and public panel use before the first preview request.
+  const activeSportIds = sports.map(([value]) => value);
+  const supportedSports = [...new Set((Array.isArray(state.games.sports) ? state.games.sports : [])
+    .filter((sport) => activeSportIds.includes(sport)))];
+  if (state.games.enabled && !supportedSports.length) supportedSports.push(...activeSportIds);
+  if (JSON.stringify(state.games.sports) !== JSON.stringify(supportedSports)) {
+    const field = form.elements.homepage_games;
+    field.value = JSON.stringify({ ...state.games, sports: supportedSports });
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    state = readState();
+  }
   renderAll();
+  updatePreviewNavigation();
   stageStatus.textContent = "Ready to edit";
   preview.mount();
   setupRevisionHistory(form, {
@@ -493,5 +520,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       button.disabled = false;
     }
   });
-  document.addEventListener("editor-save-failed", () => { stageStatus.textContent = "Preview could not update. Check your changes."; });
+  document.addEventListener("editor-save-failed", (event) => {
+    const message = Object.values(event.detail || {}).flat()
+      .map((item) => typeof item === "string" ? item : item?.message)
+      .find(Boolean);
+    stageStatus.textContent = message || "Preview could not update. Check your changes.";
+  });
 });

@@ -45,6 +45,27 @@ def legacy_panel_sports(page):
     return sports
 
 
+def normalized_active_sports(sports, enabled=True):
+    """Match the public panel's supported sports while preserving editor order."""
+    valid = list(dict.fromkeys(sport for sport in sports if sport in ACTIVE_SPORTS))
+    return valid or (list(ACTIVE_SPORTS) if enabled else [])
+
+
+def existing_hero_ids(page):
+    """Keep legacy curated stories movable until an editor replaces them."""
+    ids = {getattr(page, f"redesign_hero_{slot}_id") for slot in SLOTS}
+    curated = []
+    for article in page.get_articles_above_fold():
+        if not article:
+            continue
+        article_id = article.pk if hasattr(article, "pk") else int(article)
+        if article_id not in curated:
+            curated.append(article_id)
+        if len(curated) == len(SLOTS):
+            break
+    return ids | set(curated)
+
+
 def editor_state(page, displayed_articles=None):
     panel = next((block for block in page.game_analysis if block.block_type == "panel"), None)
     value = panel.value if panel else {}
@@ -75,7 +96,7 @@ def editor_state(page, displayed_articles=None):
         "styles": page.redesign_hero_styles or {},
         "games": {
             "enabled": page.game_analysis_enabled,
-            "sports": list(value.get("active_sports") or ACTIVE_SPORTS),
+            "sports": normalized_active_sports(value.get("active_sports") or [], page.game_analysis_enabled),
             "articles": (selected[:4] + [None] * 4)[:4],
         },
         "dividers": page.homepage_divider_order or list(DIVIDERS),
@@ -135,12 +156,11 @@ def apply_homepage_form(page, data):
             or any(value is not None and value <= 0 for value in game_ids)
             or any(value is not None and value <= 0 for value in hero_ids)):
         return {"homepage_hero": ["A story may occupy only one position in its panel."]}
-    if not isinstance(sports, list) or any(not isinstance(sport, str) for sport in sports) or len(sports) != len(set(sports)) or any(sport not in ACTIVE_SPORTS for sport in sports):
+    if not isinstance(sports, list):
         return {"homepage_games": ["Choose valid sports for the navigation."]}
     if not isinstance(games.get("enabled"), bool):
         return {"homepage_games": ["Invalid Game Analyses visibility."]}
-    if games["enabled"] and not sports:
-        return {"homepage_games": ["Select at least one active sport when Game Analyses is visible."]}
+    sports = normalized_active_sports(sports, games["enabled"])
 
     if not isinstance(styles, dict) or any(
         slot not in SLOTS + HomePage.GAME_SLOTS or not isinstance(style, dict)
@@ -156,7 +176,11 @@ def apply_homepage_form(page, data):
     selected = ArticlePage.objects.filter(pk__in=set(hero_ids + game_ids) - {None}).specific()
     by_id = {article.pk: article for article in selected}
     legacy_sports = legacy_panel_sports(page)
-    if any(value and (value not in by_id or not can_place(by_id[value])) for value in hero_ids):
+    retained_hero_ids = existing_hero_ids(page)
+    if any(value and (value not in by_id or not (
+        can_place(by_id[value]) or
+        (value in retained_hero_ids and (by_id[value].live or by_id[value].article_status in EDITABLE_STATUS))
+    )) for value in hero_ids):
         errors["homepage_hero"] = ["Top stories must be Ready or live, and cannot be Game Analyses."]
     if any(value and (value not in by_id or not can_place(by_id[value], game=True)
                       or (getattr(by_id[value], "covered_sport", "") or legacy_sports.get(value)) not in ACTIVE_SPORTS)
