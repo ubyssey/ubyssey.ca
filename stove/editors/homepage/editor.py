@@ -141,7 +141,7 @@ def apply_homepage_form(page, data):
             or any(value is not None and value <= 0 for value in game_ids)
             or any(value is not None and value <= 0 for value in hero_ids)):
         return {"homepage_hero": ["A story may occupy only one position in its panel."]}
-    if not isinstance(sports, list) or any(not isinstance(sport, str) for sport in sports):
+    if not isinstance(sports, list):
         return {"homepage_games": ["Choose valid sports for the navigation."]}
     if not isinstance(games.get("enabled"), bool):
         return {"homepage_games": ["Invalid Game Analyses visibility."]}
