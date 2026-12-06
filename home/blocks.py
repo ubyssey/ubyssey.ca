@@ -67,7 +67,7 @@ SCOREBUG_STAT_HELP = (
 
 
 class GameAnalysisArticle(blocks.StructBlock):
-    article = blocks.PageChooserBlock(page_type="article.ArticlePage")
+    article = blocks.PageChooserBlock(page_type="article.ArticlePage", required=False)
     sport = blocks.ChoiceBlock(
         choices=SPORT_CHOICES[1:],
         required=False,
@@ -124,17 +124,38 @@ class GameAnalysisPanel(blocks.StructBlock):
         entries = [item for item in value["articles"] if item.get("article")]
         from home.game_analysis_queries import STORY_LIMIT, fixture_queues, panel_active_sports
 
-        live_articles = ArticlePage.objects.live().public().filter(
+        editor_mode = bool(parent_context and parent_context.get("homepage_editor_mode"))
+        selected_articles = (ArticlePage.objects if editor_mode else ArticlePage.objects.live().public()).filter(
             standardarticlepage__story_form="game-analysis"
         ).in_bulk([item["article"].pk for item in entries])
+        homepage = parent_context.get("self") if parent_context else None
+        styles = getattr(homepage, "redesign_hero_styles", {}) or {}
         context["analysis_articles"] = []
         for item in entries:
-            article = live_articles.get(item["article"].pk)
+            article = selected_articles.get(item["article"].pk)
+            if not article:
+                continue
             sport = getattr(article, "covered_sport", "") or item.get("sport", "")
             if article and sport in allowed_sports:
-                context["analysis_articles"].append({**item, "article": article, "sport": sport})
+                style = styles.get(f"game_{len(context['analysis_articles'])}", {})
+                context["analysis_articles"].append({**item, "article": article, "sport": sport, "style": style})
                 if len(context["analysis_articles"]) == STORY_LIMIT:
                     break
+        if editor_mode:
+            context["homepage_editor_mode"] = True
+            by_position = {}
+            for index, item in enumerate(value["articles"]):
+                article = item.get("article")
+                if article:
+                    by_position[index] = next(
+                        (entry for entry in context["analysis_articles"] if entry["article"].pk == article.pk),
+                        None,
+                    )
+            context["editor_analysis_slots"] = [
+                {"index": index, "position": index + 1, "style": styles.get(f"game_{index}", {}),
+                 "item": by_position.get(index)}
+                for index in range(STORY_LIMIT)
+            ]
         # Fixtures live outside the homepage StreamField so the imported term
         # schedule can progress automatically while editors add only scores.
         # The panel's scope is editorially defined, rather than being limited

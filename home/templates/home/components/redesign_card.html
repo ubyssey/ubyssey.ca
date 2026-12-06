@@ -1,5 +1,6 @@
 {% load wagtailimages_tags articletags %}
-<article class="hp-card hp-card--{{ variant }} section-{{ article.current_section|default:'news' }}{% if article.is_live %} hp-card--live{% endif %}{% if variant == 'lead' and lead_headline_position == 'above' %} is-headline-above{% endif %}{% if variant == 'lead' %} hp-card--lead-{{ lead_headline_variant|default:'default' }}{% endif %}">
+{% if article %}
+<article class="hp-card hp-card--{{ variant }} section-{{ article.current_section|default:'news' }}{% if article.is_live %} hp-card--live{% endif %}{% if variant == 'lead' and lead_headline_position == 'above' %} is-headline-above{% endif %}{% if variant == 'lead' %} hp-card--lead-{{ lead_headline_variant|default:'default' }}{% endif %}"{% if hero_style %} data-homepage-style data-headline-horizontal="{% if hero_style.horizontal %}{{ hero_style.horizontal }}{% elif variant == 'lead' %}center{% else %}left{% endif %}" data-headline-vertical="{{ hero_style.vertical|default:'middle' }}" style="--hp-headline-weight:{{ hero_style.weight|default:600 }};--hp-headline-width:{{ hero_style.width|default:80 }}"{% endif %}>
   {% if variant != "side-bottom" %}
     {% if article.preview_image %}<a class="hp-card__image" href="{{ article.url }}"><img src="{{ article.preview_image }}" alt="{{ article.image_alt }}" loading="eager"></a>
     {% elif article.featured_media.first.image %}<a class="hp-card__image" href="{{ article.url }}">{% image article.featured_media.first.image fill-1200x900-c100 loading="eager" alt=article.featured_media.first.alt_text %}</a>{% endif %}
@@ -12,3 +13,4 @@
     <div class="hp-byline"><span class="hp-byline__prefix">By</span> {{ article|redesign_card_byline|normalize_redesign_byline|safe }}</div>
   </div>
 </article>
+{% endif %}

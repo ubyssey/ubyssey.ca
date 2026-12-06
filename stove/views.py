@@ -29,6 +29,7 @@ from django.db.models import Min
 from notifications.stove_notifcations import StoryCreated, StatusChange, send_stove_notification, send_stove_notification_grouped
 
 from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied
 
 from stove.editors.collaboration.persistence import (
     ASSIGNMENT_AUTHOR_ROLES,
@@ -48,6 +49,8 @@ from stove.editors.manuscript.forms.metadata import PAGE_FORM_FIELDS, create_for
 from stove.editors.manuscript.schema import get_streamfield_editors
 from stove.editors.manuscript.preview import prepare_manuscript_preview
 from stove.editors.homepage.preview import prepare_homepage_preview
+from stove.editors.homepage.editor import editor_state, editor_stories
+from ubyssey.sports import GAME_ANALYSIS_ACTIVE_SPORT_CHOICES
 from stove.editors.manuscript.submission import process_editor_forms
 from stove.editors.collaboration.revisions import (
     restore_page_revision,
@@ -61,6 +64,13 @@ from stove.editors.collaboration.wagtail import (
     page_is_being_edited_in_wagtail,
 )
 from stove.editors.collaboration.presence import claim_page_presence, release_page_presence
+
+
+def require_homepage_edit_permission(page_id, user):
+    """Keep the new homepage desk's write routes limited to homepage editors."""
+    homepage = HomePage.objects.filter(pk=page_id).first()
+    if homepage and not homepage.permissions_for_user(user).can_edit():
+        raise PermissionDenied
 
 
 # include editors, copy editors
@@ -453,6 +463,7 @@ def update_content_tracker(request, page_id):
 @login_required
 @require_POST
 def page_collaboration(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     # Initalization before websockets kick in
     if not request.body or len(request.body) > 10 * 1024 * 1024:
         return HttpResponse(status=400)
@@ -474,6 +485,7 @@ def page_collaboration(request, page_id):
 @login_required
 @require_POST
 def page_collaboration_presence(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     presence_id = request.POST.get("presence")
     if presence_id is None:
         return HttpResponseBadRequest("Missing collaboration presence id")
@@ -649,20 +661,43 @@ def manuscript_page_options(request, page_id):
 @login_required
 def homepage_editor(request):
     site = Site.find_for_request(request)
-    page = get_object_or_404(HomePage, pk=site.root_page_id).specific
+    live_page = get_object_or_404(HomePage, pk=site.root_page_id).specific
+    if not live_page.permissions_for_user(request.user).can_edit():
+        raise PermissionDenied
+    page = live_page.get_latest_revision_as_object()
     last_saved_page = PageCollaboration.objects.filter(page_id=site.root_page_id).only("updated_at").first()
     context = page.get_context(request)
+    state = editor_state(page, context.get("redesign_articles"))
+    stories, lookout = editor_stories(page, state)
     context.update({
         "self": page,
+        "homepage_editor_state": state,
+        "homepage_editor_stories": stories,
+        "homepage_editor_lookout": lookout,
+        "homepage_editor_sports": GAME_ANALYSIS_ACTIVE_SPORT_CHOICES,
         "current_editor": {
             "id": request.user.pk,
             "name": get_user_display_name(request.user),
             "avatar_url": avatar_url(request.user, size=64),
         },
-        "stream_editors": get_streamfield_editors(page),
+        "stream_editors": {},
         "last_saved_page": last_saved_page,
+        "homepage_can_publish": live_page.permissions_for_user(request.user).can_publish(),
     })
     return render(request, "editors/homepage_editor.html", context)
+
+
+@login_required
+@require_POST
+def homepage_publish(request):
+    site = Site.find_for_request(request)
+    page = get_object_or_404(HomePage, pk=site.root_page_id).specific
+    if not page.permissions_for_user(request.user).can_publish():
+        raise PermissionDenied
+    revision, errors = save_manual_page_revision(page.pk, request.POST, request.user, action="publish")
+    if errors or revision is None:
+        return JsonResponse({"errors": errors or {"__all__": ["Could not publish the homepage."]}}, status=422)
+    return JsonResponse({"ok": True, "revision": str(revision.pk)})
 
 
 @login_required
@@ -727,6 +762,7 @@ def article_media_add_existing(request, page_id):
 @login_required
 @require_GET
 def editor_page_revisions(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     page = get_object_or_404(Page, id=page_id)
     revisions = page.revisions.select_related("user").only(
         "id",
@@ -749,6 +785,7 @@ def editor_page_revisions(request, page_id):
 @login_required
 @require_POST
 def editor_page_save_revision(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     saved_revision, errors = save_manual_page_revision(page_id, request.POST, request.user)
     if errors or saved_revision is None:
         return JsonResponse({"errors": errors or {"__all__": ["Failed to save revision."]}}, status=422)
@@ -769,6 +806,7 @@ def editor_page_save_revision(request, page_id):
 @login_required
 @require_POST
 def editor_page_restore(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     page = get_latest_page(page_id)
     revision_id = request.POST.get("revision")
     if not revision_id:
@@ -792,6 +830,7 @@ def editor_page_restore(request, page_id):
 @login_required
 @require_POST
 def editor_page_preview(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     page = get_latest_page(page_id)
     revision = None
     revision_id = request.POST.get("revision")
@@ -838,6 +877,7 @@ def editor_page_preview(request, page_id):
 @login_required
 @require_POST
 def editor_page_full_preview(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     page = get_latest_page(page_id)
 
     try:
@@ -882,6 +922,7 @@ def get_editor_preview_template(page):
 @login_required
 @require_POST
 def force_wagtail_handoff(request, page_id):
+    require_homepage_edit_permission(page_id, request.user)
     page = get_object_or_404(Page, pk=page_id)
 
     if hand_page_to_wagtail(page_id):
