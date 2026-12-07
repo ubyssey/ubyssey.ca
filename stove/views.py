@@ -635,6 +635,13 @@ def homepage_editor(request):
     last_saved_page = PageCollaboration.objects.filter(page_id=site.root_page_id).only("updated_at").first()
     context = page.get_context(request)
     state = editor_state(page, context.get("redesign_articles"))
+    # A draft created before Stove may contain an empty Game Analyses panel
+    # even while the published homepage has an editorial lineup. Start that
+    # draft from the published cards so the preview and controls agree.
+    if not any(state["games"]["articles"]):
+        published_games = editor_state(live_page)["games"]["articles"]
+        if any(published_games):
+            state["games"]["articles"] = published_games
     stories, lookout = editor_stories(page, state)
     context.update({
         "self": page,
@@ -808,6 +815,14 @@ def editor_page_preview(request, page_id):
         editor_data = get_collaboration_form_data(page, request.POST, request.user) if revision is None else request.POST
     except ValidationError as error:
         return JsonResponse({"errors": {"__all__": error.messages}}, status=422)
+    if revision is None and isinstance(page, HomePage):
+        # The form contains the just-dropped lineup. Use those values for the
+        # immediate preview even if its Yjs update has not reached the server
+        # when the preview request arrives.
+        editor_data = editor_data.copy()
+        for name in ("homepage_hero", "homepage_styles", "homepage_games", "homepage_dividers"):
+            if name in request.POST:
+                editor_data[name] = request.POST[name]
     page, editor_errors, page_form, article_authors_form, featured_media_form = prepare_editor_preview(page, editor_data, revision)
 
     if editor_errors:
