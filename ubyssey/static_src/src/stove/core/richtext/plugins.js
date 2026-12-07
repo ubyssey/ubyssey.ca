@@ -21,6 +21,7 @@ import { TEXT_SELECTION_COMMENT_BUBBLE_HIDE_META, commentSuggestion, createSugge
 import { promptLinkCommand } from "./link_dialog.jsx";
 import { ACTIVE_SUGGESTION_THREAD_META, suggestionModeIsActive, toggleSuggestionMode } from "./suggestion_mode.js";
 import { pageEditorState } from "../state.js";
+import { getZoomedBoundingClientRect, getZoomedCoordsAtPos } from "../chrome/layout_settings.js";
 
 export { ACTIVE_SUGGESTION_THREAD_META, suggestionModeIsActive, toggleSuggestionMode } from "./suggestion_mode.js";
 
@@ -613,8 +614,8 @@ function selectionCommentBubblePlugin(schema) {
 
         bubble.hidden = false;
         bubble.style.visibility = "hidden";
-        const cursor = editorView.coordsAtPos(selection.to);
-        const offset = bubble.offsetParent?.getBoundingClientRect() || { left: 0, top: 0 };
+        const cursor = getZoomedCoordsAtPos(bubble, editorView.coordsAtPos(selection.to));
+        const offset = getZoomedBoundingClientRect(bubble.offsetParent) || { left: 0, top: 0 };
         bubble.style.left = `${cursor.right - offset.left}px`;
         bubble.style.top = `${cursor.bottom - offset.top}px`;
         bubble.style.visibility = "";
@@ -732,9 +733,9 @@ function linkBubblePlugin(schema) {
           link.href = href;
           link.textContent = href;
           bubble.hidden = false;
-          const start = view.coordsAtPos(range.from);
-          const end = view.coordsAtPos(range.to);
-          const offset = bubble.offsetParent.getBoundingClientRect();
+          const start = getZoomedCoordsAtPos(bubble, view.coordsAtPos(range.from));
+          const end = getZoomedCoordsAtPos(bubble, view.coordsAtPos(range.to));
+          const offset = getZoomedBoundingClientRect(bubble.offsetParent);
           bubble.style.left = `${(start.left + end.right) / 2 - offset.left}px`;
           bubble.style.top = `${Math.min(start.top, end.top) - offset.top}px`;
         },

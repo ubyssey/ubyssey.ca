@@ -37,3 +37,29 @@ export function setZoomLevels(shadowHost) {
         window.localStorage.setItem(TOOLBAR_ZOOM_LEVEL_KEY, toolbar_zoom_level.value);
     })
 }
+
+export function getZoomedBoundingClientRect(object) {
+    if(!object) return;
+    
+    const rect = object.getBoundingClientRect();
+    console.log(rect);
+    return {
+        top: rect.top / object.currentCSSZoom,
+        bottom: rect.bottom / object.currentCSSZoom,
+        left: rect.left / object.currentCSSZoom,
+        right: rect.right / object.currentCSSZoom,
+        x: rect.x / object.currentCSSZoom,
+        y: rect.y / object.currentCSSZoom,
+        width: rect.width / object.currentCSSZoom,
+        height: rect.height / object.currentCSSZoom,
+    }
+}
+
+export function getZoomedCoordsAtPos(object, coords) {
+    return {
+        top: coords.top / object.currentCSSZoom,
+        left: coords.left / object.currentCSSZoom,
+        right: coords.right / object.currentCSSZoom,
+        bottom: coords.bottom / object.currentCSSZoom,
+    }
+}

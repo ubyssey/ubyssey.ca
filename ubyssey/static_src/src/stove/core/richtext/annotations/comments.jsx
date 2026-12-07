@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { selectPageBlockElement } from "../../preview/selection.js";
 import { marksAtCursor } from "../marks.js";
+import { getZoomedBoundingClientRect } from "../../chrome/layout_settings.js";
 
 import {
   acceptSuggestion,
@@ -87,9 +88,9 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
     if (scroll === "nearest") {
       const thread = currentThreads().find((item) => item.threadId === threadId);
       const anchor = commentAnchorElement(thread);
-      const anchorRect = anchor?.getBoundingClientRect();
-      const topbarBottom = document.querySelector(".page-editor-topbar")?.getBoundingClientRect().bottom || 0;
-      const toolbarRect = pageShadow?.shadowRoot?.querySelector(".pm-page-toolbar")?.getBoundingClientRect();
+      const anchorRect = anchor?.getZoomedBoundingClientRect();
+      const topbarBottom = getZoomedBoundingClientRect(document.querySelector(".page-editor-topbar")).bottom || 0;
+      const toolbarRect =  getZoomedBoundingClientRect(pageShadow?.shadowRoot?.querySelector(".pm-page-toolbar"));
       const visibleTop = toolbarRect?.top <= topbarBottom ? Math.max(topbarBottom, toolbarRect.bottom) : topbarBottom;
       if (anchorRect && (anchorRect.bottom <= visibleTop || anchorRect.top >= window.innerHeight)) {
         anchor.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
@@ -269,7 +270,7 @@ export function setupCommentSidebar(root, { getViews, getThreads }) {
         );
         const activeTop = activePlacement?.card && activePlacement.top;
         const activeHeight = activePlacement?.card?.offsetHeight;
-        const targetTop = scrollActiveThread === "center" ? (window.innerHeight - activeHeight) / 2 : activePlacement?.card?.getBoundingClientRect().bottom > window.innerHeight ? window.innerHeight - activeHeight - 12 : null;
+        const targetTop = scrollActiveThread === "center" ? (window.innerHeight - activeHeight) / 2 : getZoomedBoundingClientRect(activePlacement?.card).bottom > window.innerHeight ? window.innerHeight - activeHeight - 12 : null;
 
         if (baseLayout && Number.isFinite(activeTop) && Number.isFinite(activeHeight) && targetTop !== null) {
           commentOffset = baseLayout.listRect.top + activeTop - targetTop;
@@ -361,7 +362,7 @@ function commentThreadLayout(root, threads, offset) {
   const editor_zoom = localStorage.getItem("editor-zoom-level-key");
   const article_zoom = localStorage.getItem("article-zoom-level-key");
 
-  const listRect = list.getBoundingClientRect();
+  const listRect = getZoomedBoundingClientRect(list);
   const placements = threads.map((thread) => {
     const card = list.querySelector(`[data-comment-thread-id="${cssEscape(thread.threadId)}"]`);
     const anchor = commentAnchorElement(thread);
@@ -369,7 +370,7 @@ function commentThreadLayout(root, threads, offset) {
   }).filter(({ card }) => card);
 
   const orderedPlacements = placements.map((placement, index) => {
-    const anchorRect = placement.anchor?.getBoundingClientRect();
+    const anchorRect = getZoomedBoundingClientRect(placement.anchor);
     return {
       ...placement,
       index,
