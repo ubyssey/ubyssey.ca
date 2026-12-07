@@ -109,12 +109,28 @@ document.addEventListener("DOMContentLoaded", async () => {
   const stageStatus = form.querySelector("[data-stage-status]");
   const stageCanvas = form.querySelector(".homepage-stage__canvas");
 
+  // Viewport units inside a shadow root still refer to the browser window,
+  // not this narrower pane. Render at the real viewport width, then fit that
+  // complete desktop page into the available preview width.
+  const fitPreview = () => {
+    const viewportWidth = window.innerWidth;
+    if (!stageCanvas.clientWidth || !viewportWidth) return;
+    const scale = Math.min(1, stageCanvas.clientWidth / viewportWidth);
+    pageRoot.host.style.width = `${viewportWidth}px`;
+    pageRoot.host.style.zoom = String(scale);
+    updatePreviewNavigation();
+  };
+  new ResizeObserver(fitPreview).observe(stageCanvas);
+  window.addEventListener("resize", fitPreview);
+
   // The public navigation listens to window scroll. The editor scrolls its
   // own canvas, so mirror that compact state inside the preview instead.
   const updatePreviewNavigation = () => {
-    pageRoot.querySelector("[data-home-nav]")?.classList.toggle("is-compact", stageCanvas.scrollTop > 170);
+    const scale = Number(pageRoot.host.style.zoom) || 1;
+    pageRoot.querySelector("[data-home-nav]")?.classList.toggle("is-compact", stageCanvas.scrollTop > 170 * scale);
   };
   stageCanvas.addEventListener("scroll", updatePreviewNavigation, { passive: true });
+  fitPreview();
 
   const readState = () => {
     try {
@@ -468,16 +484,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderAll();
   });
   state = readState();
-  // Existing collaborative drafts may still carry a sport removed from the
-  // current Game Analyses navigation. Persist the same cleaned selection the
-  // server and public panel use before the first preview request.
+  // Existing collaborative drafts may have legacy sport values or an empty
+  // panel inherited from Wagtail. Restore the published lineup when there
+  // are no draft selections, then persist one coherent editor state.
   const activeSportIds = sports.map(([value]) => value);
   const supportedSports = [...new Set((Array.isArray(state.games.sports) ? state.games.sports : [])
     .filter((sport) => activeSportIds.includes(sport)))];
   if (state.games.enabled && !supportedSports.length) supportedSports.push(...activeSportIds);
-  if (JSON.stringify(state.games.sports) !== JSON.stringify(supportedSports)) {
+  const normalizedGames = {
+    ...state.games,
+    sports: supportedSports,
+    articles: Array.isArray(state.games.articles) && state.games.articles.some(Boolean)
+      ? state.games.articles : initial.games.articles,
+  };
+  if (JSON.stringify(state.games) !== JSON.stringify(normalizedGames)) {
     const field = form.elements.homepage_games;
-    field.value = JSON.stringify({ ...state.games, sports: supportedSports });
+    field.value = JSON.stringify(normalizedGames);
     field.dispatchEvent(new Event("input", { bubbles: true }));
     state = readState();
   }
