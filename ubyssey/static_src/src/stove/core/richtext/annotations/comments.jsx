@@ -358,6 +358,9 @@ function commentThreadLayout(root, threads, offset) {
   const list = root.querySelector(".pm-comment-sidebar__list");
   if (!list) return null;
 
+  const editor_zoom = localStorage.getItem("editor-zoom-level-key");
+  const article_zoom = localStorage.getItem("article-zoom-level-key");
+
   const listRect = list.getBoundingClientRect();
   const placements = threads.map((thread) => {
     const card = list.querySelector(`[data-comment-thread-id="${cssEscape(thread.threadId)}"]`);
