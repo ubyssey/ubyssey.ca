@@ -175,6 +175,8 @@ body {
 .homepage-desk__divider-list button { width:29px; height:29px; border:1px solid #cdd5e1; background:#f7f9fc; color:#203776; cursor:pointer; }
 .homepage-desk__divider-list button:disabled { opacity:.35; cursor:default; }
 .homepage-desk__style { margin:0 18px 24px; padding:15px; border-top:3px solid #253976; background:#f4f6fb; }
+.homepage-desk__back-to-top { display:block; margin:0 18px 24px auto; padding:8px 0; border:0; background:none; color:#253976; cursor:pointer; font:700 11px/1.2 "articulat-cf",Arial,sans-serif; }
+.homepage-desk__back-to-top:hover { text-decoration:underline; }
 .homepage-stage { grid-column:2; grid-row:2; min-width:0; height:calc(100vh - var(--topbar-height)); display:flex; flex-direction:column; overflow:hidden; background:#e9edf3; }
 .homepage-stage__header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 22px; background:#f9fafc; border-bottom:1px solid #d7dfe9; font-size:12px; }
 .homepage-stage__header div { display:flex; align-items:baseline; gap:10px; }

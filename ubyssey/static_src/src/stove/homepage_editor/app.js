@@ -115,6 +115,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const dialog = form.querySelector("[data-drop-dialog]");
   const stageStatus = form.querySelector("[data-stage-status]");
   const stageCanvas = form.querySelector(".homepage-stage__canvas");
+  const desk = form.querySelector(".homepage-desk");
 
   // Viewport units inside a shadow root still refer to the browser window,
   // not this narrower pane. Render at the real viewport width, then fit that
@@ -334,6 +335,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   form.addEventListener("click", (event) => {
     const target = event.target;
+    if (target.closest?.("[data-desk-top]")) { desk.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const tabButton = target.closest?.("[data-desk-tab]");
     if (tabButton) return setTab(tabButton.dataset.deskTab);
     const toggle = target.closest?.("[data-expand-id]");
@@ -489,6 +491,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTab("hero");
     renderStyleEditor();
     decoratePreview();
+    desk.scrollTo({ top: desk.scrollHeight, behavior: "smooth" });
   });
   pageRoot.addEventListener("click", (event) => {
     if (suppressPreviewClick) return;
@@ -500,6 +503,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTab("games");
     renderStyleEditor();
     decoratePreview();
+    desk.scrollTo({ top: desk.scrollHeight, behavior: "smooth" });
   });
   pageRoot.addEventListener("click", (event) => {
     if (event.target.closest?.("a, button")) event.preventDefault();
