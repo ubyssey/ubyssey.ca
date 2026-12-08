@@ -290,7 +290,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderStyleEditor();
     if (next === "games") pageRoot.querySelector(".hp-games")?.scrollIntoView({ block: "center", behavior: "smooth" });
     if (next === "dividers") pageRoot.querySelector(".hp-promo")?.scrollIntoView({ block: "center", behavior: "smooth" });
-    if (next === "hero") pageRoot.querySelector(".hp-hero")?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (next === "hero") stageCanvas.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const place = (mode, index, storyId, action) => {
