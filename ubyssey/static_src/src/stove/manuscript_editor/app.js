@@ -113,7 +113,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const getContentDoc = () => pageEditorState.streamEditors.find((instance) => instance.fieldName === "content")?.doc;
   pageEditorState.articleInfoSidebar = createArticleInfoSidebar(document.querySelector("[data-article-sidebar-target]"), {
-    source: document.querySelector("[data-article-toolbar-source]"),
+    source: document.querySelector("[data-article-info-source]"),
     getContentDoc,
   });
 

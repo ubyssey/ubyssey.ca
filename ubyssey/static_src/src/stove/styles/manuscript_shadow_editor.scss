@@ -249,7 +249,6 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
 }
 
 .pm-page-toolbar {
-    zoom: 1.0;
     position: sticky;
     top: calc((var(--topbar-height, 48px) / var(--article-zoom)));
     z-index: 20;
@@ -341,12 +340,6 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
 
 .pm-editor-toolbar__button--underline {
     text-decoration: underline;
-}
-
-.pm-editor-toolbar__meta {
-    border-color: black;
-    color: var(--text_color-200, #555);
-    white-space: nowrap;
 }
 
 .pm-editor-toolbar__action--publish {
