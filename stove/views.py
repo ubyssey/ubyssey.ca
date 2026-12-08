@@ -47,7 +47,8 @@ from stove.editors.manuscript.forms.metadata import PAGE_FORM_FIELDS, create_for
 from stove.editors.manuscript.schema import get_streamfield_editors
 from stove.editors.manuscript.preview import prepare_manuscript_preview
 from stove.editors.homepage.preview import prepare_homepage_preview
-from stove.editors.homepage.editor import editor_state, editor_stories
+from stove.editors.homepage.editor import apply_homepage_form, editor_state, editor_stories
+from stove.editors.collaboration.serialization import yjs_document_to_wagtail_form_data
 from ubyssey.sports import GAME_ANALYSIS_ACTIVE_SPORT_CHOICES
 from stove.editors.manuscript.submission import process_editor_forms
 from stove.editors.collaboration.revisions import (
@@ -632,13 +633,17 @@ def homepage_editor(request):
     if not live_page.permissions_for_user(request.user).can_edit():
         raise PermissionDenied
     page = live_page.get_latest_revision_as_object()
-    last_saved_page = PageCollaboration.objects.filter(page_id=site.root_page_id).only("updated_at").first()
+    last_saved_page = PageCollaboration.objects.filter(page_id=site.root_page_id).only("updated_at", "document").first()
+    collaborative_preview = False
+    if last_saved_page and last_saved_page.document:
+        editor_data = yjs_document_to_wagtail_form_data(page, last_saved_page.document)
+        collaborative_preview = not apply_homepage_form(page, editor_data)
     context = page.get_context(request)
     state = editor_state(page, context.get("redesign_articles"))
     # A draft created before Stove may contain an empty Game Analyses panel
     # even while the published homepage has an editorial lineup. Start that
     # draft from the published cards so the preview and controls agree.
-    if not any(state["games"]["articles"]):
+    if not collaborative_preview and not any(state["games"]["articles"]):
         published_games = editor_state(live_page)["games"]["articles"]
         if any(published_games):
             state["games"]["articles"] = published_games
@@ -658,6 +663,12 @@ def homepage_editor(request):
         "last_saved_page": last_saved_page,
         "homepage_can_publish": live_page.permissions_for_user(request.user).can_publish(),
     })
+    # The homepage preview contains search and newsletter forms. Embedding its
+    # HTML inside the editor form lets the browser close the editor form early,
+    # leaving controls such as the drop dialog outside it.
+    context["homepage_initial_preview_html"] = render_to_string(
+        "editors/preview/homepage_preview.html", context, request=request
+    )
     return render(request, "editors/homepage_editor.html", context)
 
 

@@ -67,6 +67,9 @@ function formatDay(iso) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   const form = document.querySelector("[data-page-form]");
+  const initialPreview = document.createElement("template");
+  initialPreview.innerHTML = readJson("homepage-initial-preview");
+  document.querySelector("[data-page-shadow]").append(initialPreview.content);
   const pageRoot = setupPageShadow();
   const storyCatalog = readJson("homepage-editor-stories");
   const lookout = readJson("homepage-editor-lookout");
