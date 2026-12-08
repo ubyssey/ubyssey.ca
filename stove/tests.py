@@ -34,7 +34,10 @@ class HomepageEditorTests(SimpleTestCase):
             state.side_effect = lambda source: {"games": {"articles": [43, None, None, None]}} if source is published else {"games": {"articles": [None] * 4}}
             self.assertEqual(apply_homepage_form(page, data), {})
 
-        self.assertEqual(page.game_analysis.raw_data[0]["value"]["articles"][0]["value"]["article"], 43)
+        saved_item = page.game_analysis.raw_data[0]["value"]["articles"][0]
+        self.assertEqual(saved_item["value"]["article"], 43)
+        self.assertTrue(saved_item["id"])
+        self.assertEqual(saved_item["type"], "item")
 
     def test_legacy_sports_do_not_block_story_and_divider_edits(self):
         page = HomePage(game_analysis=[{
