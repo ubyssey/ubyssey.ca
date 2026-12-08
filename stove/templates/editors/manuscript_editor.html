@@ -47,10 +47,10 @@
         <div data-article-sidebar-target></div>
         {% if self.deadline_list %}
           {% for deadline in self.deadline_list.all %}
-            <span class="pm-editor-toolbar__meta">{{ deadline.description }}: {{ deadline.date|date:"M j, Y, g:i A" }}</span>
+            <span class="pm-editor-info__meta">{{ deadline.description }}: {{ deadline.date|date:"M j, Y, g:i A" }}</span>
           {% endfor %}
         {% endif %}
-        <div class="manuscript-publish-source" data-article-toolbar-source>
+        <div class="manuscript-publish-source" data-article-info-source>
           {% if self.live %}
             {% if self.has_unpublished_changes %}
               <span data-page-status>Status: Live + Draft</span>
@@ -128,18 +128,6 @@
           <span class="sidebar-toggle-row"> Trailing Space for Suggestions
             <label class="copyswitch switch filter">
               <input type="checkbox" id="trailing-suggestion-space-toggle">
-              <span class="slider round"></span>
-            </label>
-          </span>
-          <span class="sidebar-toggle-row"> Comment Button on Selection
-            <label class="copyswitch switch filter">
-              <input type="checkbox" id="selection-comment-button-toggle">
-              <span class="slider round"></span>
-            </label>
-          </span>
-          <span class="sidebar-toggle-row"> Show Layout Options
-            <label class="copyswitch switch filter">
-              <input type="checkbox" id="show-layout-options-toggle">
               <span class="slider round"></span>
             </label>
           </span>
@@ -223,9 +211,71 @@
       <summary>Footnotes</summary>
       <section class="pm-footnote-sidebar" data-footnote-sidebar aria-label="Footnotes"></section>
     </details>
-    <details class="pm-sidebar-accordion__item" data-sidebar-accordion-item data-sidebar-accordion-key="temporary">
-      <summary>Temporary</summary>
-      <section class="pm-metadata-sidebar-panel" aria-label="Temporary">
+    <details class="pm-sidebar-accordion__item" data-sidebar-accordion-item data-sidebar-accordion-key="settings">
+      <summary>Settings</summary>
+        <section class="pm-metadata-sidebar-panel" aria-label="Settings">
+          <span class="sidebar-toggle-row"> Comment and Link button on Text Selection 
+            <label class="copyswitch switch filter">
+              <input type="checkbox" id="selection-comment-button-toggle">
+              <span class="slider round"></span>
+            </label>
+          </span>
+          <span class="sidebar-toggle-row"> Show Toolbar Layout Options
+            <label class="copyswitch switch filter">
+              <input type="checkbox" id="show-layout-options-toggle">
+              <span class="slider round"></span>
+            </label>
+          </span>
+          <label>Article Zoom Level</label>
+          <input type="range" id="article-zoom-level" list="article-zoom-levels" min="0.5" max="1.5" step="0.1"></input>
+          <datalist id="article-zoom-levels">
+            <option value="0.5"></option>
+            <option value="0.6"></option>
+            <option value="0.7"></option>
+            <option value="0.8"></option>
+            <option value="0.9"></option>
+            <option value="1"></option> 
+            <option value="1.1"></option>
+            <option value="1.2"></option>
+            <option value="1.3"></option>
+            <option value="1.4"></option>
+            <option value="1.5"></option>
+          </datalist>
+          <label>Editor Zoom Level</label>
+          <input type="range" id="editor-zoom-level" list="editor-zoom-levels" min="0.5" max="1.5" step="0.1"></input>
+          <datalist id="editor-zoom-levels">
+            <option value="0.5"></option>
+            <option value="0.6"></option>
+            <option value="0.7"></option>
+            <option value="0.8"></option>
+            <option value="0.9"></option>
+            <option value="1"></option> 
+            <option value="1.1"></option>
+            <option value="1.2"></option>
+            <option value="1.3"></option>
+            <option value="1.4"></option>
+            <option value="1.5"></option>
+          </datalist>
+          <label>Toolbar Zoom Level</label>
+          <input type="range" id="toolbar-zoom-level" list="toolbar-zoom-levels" min="0.5" max="2.0" step="0.1"></input>
+          <datalist id="toolbar-zoom-levels">
+            <option value="0.5"></option>
+            <option value="0.6"></option>
+            <option value="0.7"></option>
+            <option value="0.8"></option>
+            <option value="0.9"></option>
+            <option value="1"></option> 
+            <option value="1.1"></option>
+            <option value="1.2"></option>
+            <option value="1.3"></option>
+            <option value="1.4"></option>
+            <option value="1.5"></option>
+            <option value="1.6"></option>
+            <option value="1.7"></option>
+            <option value="1.8"></option>
+            <option value="1.9"></option>
+            <option value="2.0"></option>
+          </datalist>
         <button type="button" class="page-editor-topbar__button" data-kick-other-users>Kick other users</button>
       </section>
     </details>

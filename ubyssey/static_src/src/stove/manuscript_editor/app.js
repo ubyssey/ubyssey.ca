@@ -17,6 +17,7 @@ import { setupSidebarAccordion } from "./chrome/sidebar_accordian.js";
 import { setupPageSaveStatus } from "../core/collaboration/save_status.js";
 import { setupFindReplace } from "./stream/find_replace.js";
 import { setupManualRevisionSave, setupWagtailHandoff } from "../core/revisions/revision_history.js";
+import { setZoomLevels } from "../core/chrome/layout_settings.js";
 
 function readJsonScript(id) {
   return JSON.parse(document.getElementById(id).textContent) || {};
@@ -31,6 +32,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const form = document.querySelector("[data-page-form]");
   const currentEditor = readJsonScript("current-editor");
   setupSidebarAccordion();
+  setZoomLevels(pageRoot);
 
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const pageId = form.dataset.pageId;
@@ -111,7 +113,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const getContentDoc = () => pageEditorState.streamEditors.find((instance) => instance.fieldName === "content")?.doc;
   pageEditorState.articleInfoSidebar = createArticleInfoSidebar(document.querySelector("[data-article-sidebar-target]"), {
-    source: document.querySelector("[data-article-toolbar-source]"),
+    source: document.querySelector("[data-article-info-source]"),
     getContentDoc,
   });
 

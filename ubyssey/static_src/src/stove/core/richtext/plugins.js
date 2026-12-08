@@ -21,6 +21,7 @@ import { TEXT_SELECTION_COMMENT_BUBBLE_HIDE_META, commentSuggestion, createSugge
 import { promptLinkCommand } from "./link_dialog.jsx";
 import { ACTIVE_SUGGESTION_THREAD_META, suggestionModeIsActive, toggleSuggestionMode } from "./suggestion_mode.js";
 import { pageEditorState } from "../state.js";
+import { getZoomedBoundingClientRect, getZoomedCoordsAtPos } from "../chrome/layout_settings.js";
 
 export { ACTIVE_SUGGESTION_THREAD_META, suggestionModeIsActive, toggleSuggestionMode } from "./suggestion_mode.js";
 
@@ -580,6 +581,8 @@ function suggestionPlugin(schema) {
 const selectionCommentBubblePluginKey = new PluginKey("selectionCommentBubble");
 function selectionCommentBubblePlugin(schema) {
   const commentMark = schema.marks.comment;
+  const linkMark = schema.marks.link;
+
   if (!commentMark) return new Plugin({});
 
   return new Plugin({
@@ -593,15 +596,29 @@ function selectionCommentBubblePlugin(schema) {
     },
     view(editorView) {
       const bubble = document.createElement("div");
-      const button = document.createElement("button");
+      const commentButton = document.createElement("button");
+      const commentIcon = document.createElement("ion-icon");
+      
+      const linkButton = document.createElement("button");
+      const linkIcon = document.createElement("ion-icon");
+
       const pageBlock = editorView.dom.closest("[data-article-block]");
       let selectingWithMouse = false;
       let animationFrame = null;
       bubble.className = "pm-selection-comment-bubble";
       bubble.hidden = true;
-      button.type = "button";
-      button.textContent = "Comment";
-      bubble.appendChild(button);
+
+      commentButton.type = "button";
+      commentIcon.name = "chatbox-ellipses-outline";
+      commentButton.appendChild(commentIcon);
+
+      linkButton.type = "button";
+      linkIcon.name = "link-outline";
+      linkButton.appendChild(linkIcon);
+
+      bubble.appendChild(commentButton);
+      bubble.appendChild(linkButton);
+
       editorView.dom.parentNode.appendChild(bubble);
 
       const updateBubble = () => {
@@ -613,8 +630,8 @@ function selectionCommentBubblePlugin(schema) {
 
         bubble.hidden = false;
         bubble.style.visibility = "hidden";
-        const cursor = editorView.coordsAtPos(selection.to);
-        const offset = bubble.offsetParent?.getBoundingClientRect() || { left: 0, top: 0 };
+        const cursor = getZoomedCoordsAtPos(bubble, editorView.coordsAtPos(selection.to));
+        const offset = getZoomedBoundingClientRect(bubble.offsetParent) || { left: 0, top: 0 };
         bubble.style.left = `${cursor.right - offset.left}px`;
         bubble.style.top = `${cursor.bottom - offset.top}px`;
         bubble.style.visibility = "";
@@ -641,10 +658,15 @@ function selectionCommentBubblePlugin(schema) {
       document.addEventListener("mousedown", hideForOtherBlock, true);
       document.addEventListener("mouseup", finishMouseSelection, true);
 
-      button.addEventListener("mousedown", (event) => event.preventDefault());
-      button.addEventListener("click", () => {
+      commentButton.addEventListener("mousedown", (event) => event.preventDefault());
+      commentButton.addEventListener("click", () => {
         startCommentCommand(commentMark)(editorView.state, editorView.dispatch, editorView);
         editorView.focus();
+      });
+
+      linkButton.addEventListener("mousedown", (event) => event.preventDefault());
+      linkButton.addEventListener("click", () => {
+        promptLinkCommand(linkMark)(editorView.state, editorView.dispatch, editorView);
       });
 
       return {
@@ -732,9 +754,9 @@ function linkBubblePlugin(schema) {
           link.href = href;
           link.textContent = href;
           bubble.hidden = false;
-          const start = view.coordsAtPos(range.from);
-          const end = view.coordsAtPos(range.to);
-          const offset = bubble.offsetParent.getBoundingClientRect();
+          const start = getZoomedCoordsAtPos(bubble, view.coordsAtPos(range.from));
+          const end = getZoomedCoordsAtPos(bubble, view.coordsAtPos(range.to));
+          const offset = getZoomedBoundingClientRect(bubble.offsetParent);
           bubble.style.left = `${(start.left + end.right) / 2 - offset.left}px`;
           bubble.style.top = `${Math.min(start.top, end.top) - offset.top}px`;
         },
