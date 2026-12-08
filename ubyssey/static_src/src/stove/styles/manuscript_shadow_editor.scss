@@ -5,9 +5,10 @@
     font-size: 16px;
     font-variation-settings: "wght" 400;
     -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: none;
     --article-zoom: 1;
     --toolbar-zoom: 1;
-    --editor-zoom: 1;
 }
 
 .ProseMirror a[href] {
@@ -249,11 +250,12 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
 }
 
 .pm-page-toolbar {
+    zoom: var(--toolbar-zoom, 1);
     position: sticky;
-    top: calc((var(--topbar-height, 48px) / var(--article-zoom)));
+    top: calc((var(--topbar-height, 48px) / var(--article-zoom, 1) / var(--toolbar-zoom, 1)));
     z-index: 20;
     background: var(--background, white);
-    max-width: calc((100vw / var(--article-zoom)) - 24px);
+    max-width: calc((100vw) - 24px);
     margin: 0 auto;
 }
 
@@ -267,7 +269,7 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
-    min-height: calc(36px / var(--toolbar-zoom));
+    min-height: 36px;
     padding: 6px 8px;
     border-bottom: 1px solid var(--border-grey, #d9d9d9);
     box-sizing: border-box;
@@ -285,7 +287,7 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
 
 .pm-editor-toolbar__separator {
     width: 1px;
-    height: calc(28px / var(--toolbar-zoom));
+    height: 28px;
     margin: 0 4px;
     background: var(--border-grey, #c7c7c7);
 }
@@ -302,8 +304,8 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: calc(28px / var(--toolbar-zoom));;
-    min-width: calc(32px / var(--toolbar-zoom));;
+    min-height: 24px;
+    min-width: 32px;
     padding: 0 8px;
     border: none;
     border-radius: 4px;
