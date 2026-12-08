@@ -492,7 +492,7 @@ function CommentThread({ thread, username, refresh, active, focusReply, setActiv
         }
       }}
     >
-      ✓
+      <ion-icon name="checkmark-sharp"></ion-icon>
     </button>
   );
   const rejectButton = !readOnly && suggestion && (
@@ -510,7 +510,7 @@ function CommentThread({ thread, username, refresh, active, focusReply, setActiv
         }
       }}
     >
-      X
+      <ion-icon name="close-sharp"></ion-icon>
     </button>
   );
 
