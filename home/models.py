@@ -29,6 +29,9 @@ from wagtail.snippets.models import register_snippet
 
 # Create your models here.
 
+def default_homepage_divider_order():
+    return ["newsletter", "print", "podcast", "margins"]
+
 class TopArticlesOrderable(Orderable):
     home_page = ParentalKey(
         "home.HomePage",
@@ -369,6 +372,19 @@ class HomePage(Page):
         ("wide", "Wide Meursault"),
     )
 
+    HERO_SLOTS = ("top_left", "bottom_left", "centre", "top_right", "bottom_right")
+    GAME_SLOTS = ("game_0", "game_1", "game_2", "game_3")
+    DIVIDER_KEYS = ("newsletter", "print", "podcast", "margins")
+
+    redesign_hero_styles = models.JSONField(
+        default=dict, blank=True,
+        help_text="Homepage-only Meursault and alignment settings for top stories and Game Analyses.",
+    )
+    homepage_divider_order = models.JSONField(
+        default=default_homepage_divider_order, blank=True,
+        help_text="Order of the four homepage promotions below Game Analyses.",
+    )
+
     redesign_hero_headline_position = models.CharField(
         max_length=10,
         choices=HERO_HEADLINE_POSITIONS,
@@ -556,6 +572,8 @@ class HomePage(Page):
                 FieldPanel("redesign_hero_bottom_right"),
                 FieldPanel("redesign_hero_headline_position"),
                 FieldPanel("redesign_hero_headline_variant"),
+                FieldPanel("redesign_hero_styles"),
+                FieldPanel("homepage_divider_order"),
             ],
             heading="Homepage redesign editorial queue",
             help_text=(
@@ -615,6 +633,21 @@ class HomePage(Page):
         selected_ids = [getattr(self, f"{field}_id") for field in hero_fields if getattr(self, f"{field}_id")]
         if len(selected_ids) != len(set(selected_ids)):
             raise ValidationError("Choose a different article for each homepage hero position.")
+        if (not isinstance(self.homepage_divider_order, list)
+                or any(not isinstance(item, str) for item in self.homepage_divider_order)
+                or sorted(self.homepage_divider_order) != sorted(self.DIVIDER_KEYS)):
+            raise ValidationError({"homepage_divider_order": "Include each homepage divider exactly once."})
+        allowed_style_keys = {"weight", "width", "horizontal", "vertical"}
+        if not isinstance(self.redesign_hero_styles, dict):
+            raise ValidationError({"redesign_hero_styles": "Invalid homepage headline style."})
+        for slot, style in self.redesign_hero_styles.items():
+            if slot not in self.HERO_SLOTS + self.GAME_SLOTS or not isinstance(style, dict) or set(style) - allowed_style_keys:
+                raise ValidationError({"redesign_hero_styles": "Invalid homepage headline style."})
+            if (style.get("weight", 600) not in (400, 500, 600, 700, 800)
+                    or style.get("width", 80) not in (70, 80, 90, 100)
+                    or style.get("horizontal", "center") not in ("left", "center", "right")
+                    or style.get("vertical", "middle") not in ("top", "middle", "bottom")):
+                raise ValidationError({"redesign_hero_styles": "Invalid homepage headline style."})
         if self.ams_election_enabled:
             if not (self.ams_election_heading.strip() and self.ams_election_description.strip()):
                 raise ValidationError("Add a heading and description before enabling the AMS election feature.")
@@ -732,6 +765,12 @@ class HomePage(Page):
                 {"article": article, "sport": article.covered_sport}
                 for article in chronological_articles(covered_sports)
             ]
+            context["editor_analysis_slots"] = [
+                {"index": index, "position": index + 1,
+                 "style": self.redesign_hero_styles.get(f"game_{index}", {}),
+                 "item": context["analysis_articles"][index] if index < len(context["analysis_articles"]) else None}
+                for index in range(4)
+            ]
 
         context["curated_articles"] = self.get_articles_above_fold()
 
@@ -842,12 +881,25 @@ class HomePage(Page):
             self.redesign_hero_top_right,
             self.redesign_hero_bottom_right,
         )
-        # Named slots prevent an editor from having to count positions in an
-        # ordered list. Do not turn on the editorial layout until every hero
-        # position is present, so an incomplete edit cannot create a gap.
-        if all(hero_fields):
-            hero_articles = [article.specific for article in hero_fields]
-            hero_ids = [article.pk for article in hero_articles]
+        # Named slots keep their positions even while an editor is building a
+        # first lineup. Fill unassigned slots from the current live selection.
+        if any(hero_fields):
+            hero_articles = [article.specific if article else None for article in hero_fields]
+            hero_ids = {article.pk for article in hero_articles if article}
+            fillers = iter(article for article in ordered_articles if article.pk not in hero_ids)
+            for index, article in enumerate(hero_articles):
+                if article is None:
+                    hero_articles[index] = next(fillers, None)
+            if any(article is None for article in hero_articles):
+                extra = (ArticlePage.objects.live().public().descendant_of(self)
+                         .exclude(pk__in=hero_ids | {article.pk for article in hero_articles if article})
+                         .exclude(standardarticlepage__story_form="game-analysis")
+                         .order_by("-explicit_published_at", "-id").specific())
+                extra = iter(extra)
+                for index, article in enumerate(hero_articles):
+                    if article is None:
+                        hero_articles[index] = next(extra, None)
+            hero_ids = [article.pk for article in hero_articles if article]
             chronological_articles = list(
                 ArticlePage.objects.live().public().descendant_of(self)
                 .exclude(pk__in=hero_ids)
@@ -860,6 +912,15 @@ class HomePage(Page):
         else:
             context["redesign_articles"] = ordered_articles
             context["redesign_queue_active"] = False
+
+        context["hero_styles"] = {
+            slot: self.redesign_hero_styles.get(slot, {}) for slot in self.HERO_SLOTS
+        }
+        order = self.homepage_divider_order or list(self.DIVIDER_KEYS)
+        context["homepage_divider_sections"] = [
+            {"key": key, "stories": context["redesign_articles"][5 + index * 3:8 + index * 3]}
+            for index, key in enumerate(order)
+        ]
 
         return context
 
