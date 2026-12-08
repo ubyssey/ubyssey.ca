@@ -581,6 +581,8 @@ function suggestionPlugin(schema) {
 const selectionCommentBubblePluginKey = new PluginKey("selectionCommentBubble");
 function selectionCommentBubblePlugin(schema) {
   const commentMark = schema.marks.comment;
+  const linkMark = schema.marks.link;
+
   if (!commentMark) return new Plugin({});
 
   return new Plugin({
@@ -594,15 +596,29 @@ function selectionCommentBubblePlugin(schema) {
     },
     view(editorView) {
       const bubble = document.createElement("div");
-      const button = document.createElement("button");
+      const commentButton = document.createElement("button");
+      const commentIcon = document.createElement("ion-icon");
+      
+      const linkButton = document.createElement("button");
+      const linkIcon = document.createElement("ion-icon");
+
       const pageBlock = editorView.dom.closest("[data-article-block]");
       let selectingWithMouse = false;
       let animationFrame = null;
       bubble.className = "pm-selection-comment-bubble";
       bubble.hidden = true;
-      button.type = "button";
-      button.textContent = "Comment";
-      bubble.appendChild(button);
+
+      commentButton.type = "button";
+      commentIcon.name = "chatbox-ellipses-outline";
+      commentButton.appendChild(commentIcon);
+
+      linkButton.type = "button";
+      linkIcon.name = "link-outline";
+      linkButton.appendChild(linkIcon);
+
+      bubble.appendChild(commentButton);
+      bubble.appendChild(linkButton);
+
       editorView.dom.parentNode.appendChild(bubble);
 
       const updateBubble = () => {
@@ -642,10 +658,15 @@ function selectionCommentBubblePlugin(schema) {
       document.addEventListener("mousedown", hideForOtherBlock, true);
       document.addEventListener("mouseup", finishMouseSelection, true);
 
-      button.addEventListener("mousedown", (event) => event.preventDefault());
-      button.addEventListener("click", () => {
+      commentButton.addEventListener("mousedown", (event) => event.preventDefault());
+      commentButton.addEventListener("click", () => {
         startCommentCommand(commentMark)(editorView.state, editorView.dispatch, editorView);
         editorView.focus();
+      });
+
+      linkButton.addEventListener("mousedown", (event) => event.preventDefault());
+      linkButton.addEventListener("click", () => {
+        promptLinkCommand(linkMark)(editorView.state, editorView.dispatch, editorView);
       });
 
       return {

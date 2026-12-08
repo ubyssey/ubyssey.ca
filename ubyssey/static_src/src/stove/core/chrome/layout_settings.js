@@ -42,7 +42,6 @@ export function getZoomedBoundingClientRect(object) {
     if(!object) return;
     
     const rect = object.getBoundingClientRect();
-    console.log(rect);
     return {
         top: rect.top / object.currentCSSZoom,
         bottom: rect.bottom / object.currentCSSZoom,

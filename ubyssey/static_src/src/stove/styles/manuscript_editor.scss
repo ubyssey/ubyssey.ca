@@ -24,6 +24,18 @@ body {
     min-width: 0;
 }
 
+// So loading is less janky
+.manuscript-editor {
+    --topbar-height: 48px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr);
+    grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+    gap: 0;
+    align-items: start;
+    min-height: 100vh;
+    background: #f5f6f6;
+}
+
 .manuscript-editor[data-manuscript-sidebars-hidden="none"] {
     --topbar-height: 48px;
     display: grid;
@@ -626,7 +638,6 @@ body {
 .manuscript-publish-source {
     display: none;
 }
-
 
 .pm-sidebar-accordion {
     flex: 1 1 auto;
