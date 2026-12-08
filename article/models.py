@@ -111,10 +111,10 @@ class UbysseyMenuMixin(models.Model):
 
 @register_snippet
 class ArticleSeriesSnippet(ClusterableModel):
-    title = fields.CharField(
+    title = fields.CharField( 
         blank=False,
         null=False,
-        max_length=200
+        max_length=200      
     )
     slug = fields.SlugField(
         unique=True,
@@ -178,6 +178,7 @@ class ArticleAuthorsOrderable(Orderable):
                 FieldPanel("author"),
                 FieldPanel(
                     "author_role",
+                    heading="Role",
                     widget=Select(
                         choices=[
                             ('author', 'Author'), 
@@ -1634,14 +1635,14 @@ class StandardArticlePage(ArticlePage):
         related_name="+", help_text="Upload an MP4 or WebM for the muted, looping preview. Leave empty if using a YouTube link.",
     )
     video_preview_youtube_url = models.URLField(
-        blank=True, default="", help_text="Alternatively, paste a YouTube URL for the muted, looping preview.",
+        "Video Preview URL", blank=True, default="", help_text="Alternatively, paste a YouTube URL for the muted, looping preview.",
     )
     video_full_file = models.ForeignKey(
         "wagtaildocs.Document", null=True, blank=True, on_delete=models.SET_NULL,
-        related_name="+", help_text="Upload an MP4 or WebM for fullscreen playback. Leave empty if using a YouTube link.",
+        related_name="+", help_text="Upload an MP4 or WebM for fullscreen playback. Leave empty if using a YouTube link.", verbose_name="Full Video File",
     )
     video_full_youtube_url = models.URLField(
-        blank=True, default="", help_text="Alternatively, paste the YouTube URL for fullscreen playback.",
+        "Full Video URL", blank=True, default="", help_text="Alternatively, paste the YouTube URL for fullscreen playback.",
     )
 
     #-----Field attributes-----
@@ -1718,6 +1719,7 @@ class StandardArticlePage(ArticlePage):
     )
     
     disclaimer = RichTextField(
+        "Disclosure",
         null=False,
         blank=True,
         default='',
