@@ -1,5 +1,6 @@
 :root {
     --zoom: 1.0;
+    -webkit-text-size-adjust: none;
 }
 
 .pm-editable-field__content {
@@ -272,6 +273,10 @@ body {
 .page-editor-topbar__button:hover,
 .page-editor-modal__panel button:hover {
     background-color: rgba(221, 227, 234, .35);
+}
+
+.page-editor-topbar__button[data-kick-other-users] {
+    border: 1px solid #000;
 }
 
 .manuscript-version-picker {
@@ -1014,14 +1019,14 @@ body {
 }
 
 .pm-comment-thread__collapse {
-    width: 25px;
-    height: 25px;
+    width: 30px;
+    height: 30px;
     padding: 0;
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #1b1b1b;
-    font: 600 16px/1 sans-serif;
+    color: #0071c9;
+    font: 800 24px sans-serif;
     cursor: pointer;
 }
 
@@ -1443,17 +1448,53 @@ input:checked + .slider:before {
     color: #444;
 }
 
-#article-zoom-level {
-    accent-color: #3564a8;
-    cursor: pointer;
-}
-
-#editor-zoom-level {
-    accent-color: #3564a8;
+#article-zoom-level,
+#editor-zoom-level,
+#toolbar-zoom-level {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
     cursor: pointer;
 }
 
 #toolbar-zoom-level {
-    accent-color: #3564a8;
-    cursor: pointer;
+    margin-bottom: 16px;
+}
+
+#article-zoom-level::-webkit-slider-runnable-track,
+#editor-zoom-level::-webkit-slider-runnable-track,
+#toolbar-zoom-level::-webkit-slider-runnable-track {
+    height: 20px;
+    border-radius: 16px 16px 16px 16px;
+    background: #3564a8;
+}
+
+#article-zoom-level::-moz-range-track,
+#editor-zoom-level::-moz-range-track,
+#toolbar-zoom-level::-moz-range-track {
+    height: 20px;
+    border-radius: 16px 16px 16px 16px;
+    background: #3564a8;
+}
+
+#article-zoom-level::-webkit-slider-thumb,
+#editor-zoom-level::-webkit-slider-thumb,
+#toolbar-zoom-level::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    margin-top: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+}
+
+#article-zoom-level::-moz-range-thumb, 
+#editor-zoom-level::-moz-range-thumb, 
+#toolbar-zoom-level::-moz-range-thumb {
+    box-sizing: border-box;
+    margin-top: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
 }
