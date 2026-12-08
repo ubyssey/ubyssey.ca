@@ -175,15 +175,23 @@ def apply_homepage_form(page, data):
 
     selected = ArticlePage.objects.filter(pk__in=set(hero_ids + game_ids) - {None}).specific()
     by_id = {article.pk: article for article in selected}
-    legacy_sports = legacy_panel_sports(page)
+    # A pre-Stove Wagtail revision can have an empty panel while the published
+    # homepage still shows manually selected analyses. Preserve those choices
+    # in previews until an editor replaces them, including old sport labels.
+    published_page = (HomePage.objects.filter(pk=page.pk).first() if page.pk else None) or page
+    legacy_sports = {**legacy_panel_sports(published_page), **legacy_panel_sports(page)}
+    retained_game_ids = set(editor_state(published_page)["games"]["articles"]) | set(editor_state(page)["games"]["articles"])
     retained_hero_ids = existing_hero_ids(page)
     if any(value and (value not in by_id or not (
         can_place(by_id[value]) or
         (value in retained_hero_ids and (by_id[value].live or by_id[value].article_status in EDITABLE_STATUS))
     )) for value in hero_ids):
         errors["homepage_hero"] = ["Top stories must be Ready or live, and cannot be Game Analyses."]
-    if any(value and (value not in by_id or not can_place(by_id[value], game=True)
-                      or (getattr(by_id[value], "covered_sport", "") or legacy_sports.get(value)) not in ACTIVE_SPORTS)
+    if any(value and (value not in by_id or not (
+        (can_place(by_id[value], game=True)
+         and (getattr(by_id[value], "covered_sport", "") or legacy_sports.get(value)) in ACTIVE_SPORTS)
+        or (value in retained_game_ids and by_id[value].live)
+    ))
            for value in game_ids):
         errors["homepage_games"] = ["Game Analyses must be Ready or live stories with a Sport set."]
     if errors:

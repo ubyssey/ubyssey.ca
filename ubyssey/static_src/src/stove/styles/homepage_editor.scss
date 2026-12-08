@@ -150,6 +150,8 @@ body {
 .homepage-story-card { padding:12px; border:1px solid #d9dee8; border-left:3px solid #909bb0; background:#fff; box-shadow:0 2px 9px rgba(23,33,54,.04); }
 .homepage-story-card.is-draggable { border-left-color:#253976; cursor:grab; }
 .homepage-story-card.is-draggable:active { cursor:grabbing; }
+.homepage-editor.is-story-dragging, .homepage-editor.is-story-dragging * { user-select:none; }
+.homepage-drag-ghost { position:fixed; z-index:1000; max-width:260px; padding:9px 12px; border:1px solid #203776; border-radius:4px; background:#fff; color:#17223a; box-shadow:0 10px 25px rgba(14,24,44,.2); font:600 13px/1.3 "articulat-cf",Arial,sans-serif; pointer-events:none; }
 .homepage-story-card__top { display:flex; align-items:flex-start; justify-content:space-between; gap:7px; }
 .homepage-story-card__top strong { font: 600 17px/1.15 "meursault-variable",Georgia,serif; overflow-wrap:anywhere; }
 .homepage-story-card__top button { flex:none; width:23px; height:23px; border:1px solid #d3dbe7; border-radius:50%; background:#fff; color:#23386d; cursor:pointer; font:700 16px/18px Arial,sans-serif; }

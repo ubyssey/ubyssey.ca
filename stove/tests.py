@@ -9,6 +9,33 @@ from stove.editors.homepage.editor import apply_homepage_form, editor_state, leg
 
 
 class HomepageEditorTests(SimpleTestCase):
+    def test_published_analyses_survive_an_older_empty_draft_panel(self):
+        page = HomePage(pk=1, game_analysis_enabled=True, game_analysis=[{
+            "type": "panel", "value": {"active_sports": [], "articles": []},
+        }])
+        published = HomePage(pk=1)
+        article = SimpleNamespace(pk=43, live=True, article_status=6,
+                                  story_form="game-analysis", covered_sport="legacy-sport")
+        article.specific = article
+        data = {
+            "homepage_hero": json.dumps([None] * 5),
+            "homepage_styles": json.dumps({}),
+            "homepage_games": json.dumps({"enabled": True, "sports": ["soccer-w"],
+                                          "articles": [43, None, None, None]}),
+            "homepage_dividers": json.dumps(list(HomePage.DIVIDER_KEYS)),
+        }
+        with patch("stove.editors.homepage.editor.HomePage.objects.filter") as pages, \
+                patch("stove.editors.homepage.editor.ArticlePage.objects.filter") as articles, \
+                patch("stove.editors.homepage.editor.editor_state") as state, \
+                patch("stove.editors.homepage.editor.legacy_panel_sports", return_value={43: "legacy-sport"}), \
+                patch.object(page, "get_articles_above_fold", return_value=[]):
+            pages.return_value.first.return_value = published
+            articles.return_value.specific.return_value = [article]
+            state.side_effect = lambda source: {"games": {"articles": [43, None, None, None]}} if source is published else {"games": {"articles": [None] * 4}}
+            self.assertEqual(apply_homepage_form(page, data), {})
+
+        self.assertEqual(page.game_analysis.raw_data[0]["value"]["articles"][0]["value"]["article"], 43)
+
     def test_legacy_sports_do_not_block_story_and_divider_edits(self):
         page = HomePage(game_analysis=[{
             "type": "panel",

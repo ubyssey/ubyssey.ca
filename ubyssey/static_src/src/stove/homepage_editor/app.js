@@ -22,7 +22,6 @@ function storyCard(story, expanded, inLookout = false) {
   const card = document.createElement("article");
   card.className = `homepage-story-card${expanded ? " is-expanded" : ""}${story.draggable ? " is-draggable" : ""}`;
   card.dataset.storyId = story.id;
-  card.draggable = Boolean(story.draggable);
   const top = document.createElement("div");
   top.className = "homepage-story-card__top";
   const title = document.createElement("strong");
@@ -49,6 +48,7 @@ function storyCard(story, expanded, inLookout = false) {
       image.src = story.image;
       image.alt = "";
       image.loading = "lazy";
+      image.draggable = false;
       card.append(image);
     }
     if (story.dek) {
@@ -104,6 +104,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   let selectedMode = "hero";
   let expanded = new Set();
   let drag = null;
+  let hoveredSlot = null;
+  let pointerDrag = null;
+  let dragGhost = null;
+  let suppressPreviewClick = false;
   let pendingDrop = null;
   const dialog = form.querySelector("[data-drop-dialog]");
   const stageStatus = form.querySelector("[data-stage-status]");
@@ -252,13 +256,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     pageRoot.querySelectorAll("[data-homepage-slot]").forEach((slot) => {
       const index = SLOTS.indexOf(slot.dataset.homepageSlot);
       if (index < 0) return;
-      slot.draggable = Boolean(state.hero[index]);
       slot.dataset.slotLabel = SLOT_LABELS[index];
       slot.classList.toggle("is-selected", selectedMode === "hero" && selectedSlot === index && tab === "hero");
     });
     pageRoot.querySelectorAll("[data-homepage-game-slot]").forEach((slot) => {
       const index = Number(slot.dataset.homepageGameSlot);
-      slot.draggable = Boolean(state.games.articles[index]);
       slot.dataset.slotLabel = `Game Analysis ${index + 1}`;
       slot.classList.toggle("is-selected", selectedMode === "games" && selectedSlot === index && tab === "games");
     });
@@ -325,14 +327,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     dialog.querySelector("[data-drop-description]").textContent = `Place “${story.title}” in ${mode === "game" ? `Game Analysis ${index + 1}` : SLOT_LABELS[index]}? “${current?.title || "the current story"}” is there now.`;
     dialog.querySelector('[data-drop-action="push"]').textContent = mode === "game" ? "Push later analyses down" : "Push later stories down";
     dialog.showModal();
-  };
-
-  const readDraggedStory = (event) => {
-    try {
-      return JSON.parse(event.dataTransfer.getData("application/x-ubyssey-homepage-story"));
-    } catch (_error) {
-      return drag;
-    }
   };
 
   form.addEventListener("click", (event) => {
@@ -404,52 +398,86 @@ document.addEventListener("DOMContentLoaded", async () => {
   const sportSelect = form.querySelector("[data-game-sport]");
   sports.forEach(([value, label]) => sportSelect.add(new Option(label, value)));
 
-  form.addEventListener("dragstart", (event) => {
+  const endDrag = () => {
+    hoveredSlot?.classList.remove("is-drop-hover");
+    hoveredSlot = null;
+    drag = null;
+    pointerDrag = null;
+    dragGhost?.remove();
+    dragGhost = null;
+    form.classList.remove("is-story-dragging");
+    pageRoot.host.classList.remove("is-dragging", "is-dragging-hero", "is-dragging-games");
+  };
+  const slotAtPoint = (event, mode) => {
+    const selector = mode === "hero" ? "[data-homepage-slot]" : "[data-homepage-game-slot]";
+    return [...pageRoot.querySelectorAll(selector)].find((slot) => {
+      const rect = slot.getBoundingClientRect();
+      return event.clientX >= rect.left && event.clientX <= rect.right
+        && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    });
+  };
+  const startPointerDrag = (event, storyId, mode) => {
+    if (event.button !== 0 || !event.isPrimary || !["mouse", "pen"].includes(event.pointerType) || !stories.get(storyId)?.draggable) return;
+    // Suppress the browser's image/link drag, which does not cross the shadow preview reliably.
+    event.preventDefault();
+    pointerDrag = { pointerId: event.pointerId, storyId, mode, x: event.clientX, y: event.clientY, active: false, fromPreview: pageRoot.contains(event.target) };
+  };
+  form.addEventListener("pointerdown", (event) => {
+    if (event.target.closest?.("button, input, select, a")) return;
     const card = event.target.closest?.("[data-story-id]");
     if (!card) return;
-    const storyId = Number(card.dataset.storyId);
-    const story = stories.get(storyId);
-    if (!story?.draggable) { event.preventDefault(); return; }
-    drag = { storyId, mode: story.game_analysis ? "game" : "hero" };
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("application/x-ubyssey-homepage-story", JSON.stringify(drag));
-    pageRoot.host.classList.add("is-dragging", story.game_analysis ? "is-dragging-games" : "is-dragging-hero");
+    const story = stories.get(Number(card.dataset.storyId));
+    if (story) startPointerDrag(event, story.id, story.game_analysis ? "game" : "hero");
   });
-  pageRoot.addEventListener("dragstart", (event) => {
+  pageRoot.addEventListener("pointerdown", (event) => {
     const slot = event.target.closest?.("[data-homepage-slot], [data-homepage-game-slot]");
     if (!slot) return;
     const mode = slot.hasAttribute("data-homepage-slot") ? "hero" : "game";
     const index = mode === "hero" ? SLOTS.indexOf(slot.dataset.homepageSlot) : Number(slot.dataset.homepageGameSlot);
     const storyId = Number(mode === "hero" ? state.hero[index] : state.games.articles[index]);
-    if (!storyId) { event.preventDefault(); return; }
-    drag = { storyId, mode };
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("application/x-ubyssey-homepage-story", JSON.stringify(drag));
-    pageRoot.host.classList.add("is-dragging", mode === "hero" ? "is-dragging-hero" : "is-dragging-games");
+    if (storyId) startPointerDrag(event, storyId, mode);
   });
-  const endDrag = () => { drag = null; pageRoot.host.classList.remove("is-dragging", "is-dragging-hero", "is-dragging-games"); };
-  form.addEventListener("dragend", endDrag);
-  pageRoot.addEventListener("dragend", endDrag);
-  pageRoot.addEventListener("dragover", (event) => {
-    const target = event.target.closest?.("[data-homepage-slot], [data-homepage-game-slot]");
-    if (!target || !drag || (target.hasAttribute("data-homepage-slot") ? "hero" : "game") !== drag.mode) return;
+  window.addEventListener("pointermove", (event) => {
+    if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+    if (!pointerDrag.active && Math.hypot(event.clientX - pointerDrag.x, event.clientY - pointerDrag.y) < 7) return;
+    if (!pointerDrag.active) {
+      pointerDrag.active = true;
+      drag = { storyId: pointerDrag.storyId, mode: pointerDrag.mode };
+      form.classList.add("is-story-dragging");
+      pageRoot.host.classList.add("is-dragging", drag.mode === "hero" ? "is-dragging-hero" : "is-dragging-games");
+      dragGhost = document.createElement("div");
+      dragGhost.className = "homepage-drag-ghost";
+      dragGhost.textContent = stories.get(drag.storyId)?.title || "Story";
+      document.body.append(dragGhost);
+    }
     event.preventDefault();
-    target.classList.add("is-drop-hover");
-  });
-  pageRoot.addEventListener("dragleave", (event) => event.target.closest?.("[data-homepage-slot], [data-homepage-game-slot]")?.classList.remove("is-drop-hover"));
-  pageRoot.addEventListener("drop", (event) => {
-    const target = event.target.closest?.("[data-homepage-slot], [data-homepage-game-slot]");
-    if (!target) return;
-    event.preventDefault();
-    const payload = readDraggedStory(event);
-    target.classList.remove("is-drop-hover");
+    dragGhost.style.left = `${event.clientX + 14}px`;
+    dragGhost.style.top = `${event.clientY + 14}px`;
+    const target = slotAtPoint(event, drag.mode);
+    if (hoveredSlot !== target) hoveredSlot?.classList.remove("is-drop-hover");
+    hoveredSlot = target;
+    target?.classList.add("is-drop-hover");
+  }, { capture: true, passive: false });
+  window.addEventListener("pointerup", (event) => {
+    if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+    const wasActive = pointerDrag.active;
+    const fromPreview = pointerDrag.fromPreview;
+    const dropped = drag && slotAtPoint(event, drag.mode);
+    const storyId = drag?.storyId;
+    const mode = drag?.mode;
     endDrag();
-    if (!payload) return;
-    const mode = target.hasAttribute("data-homepage-slot") ? "hero" : "game";
-    const index = mode === "hero" ? SLOTS.indexOf(target.dataset.homepageSlot) : Number(target.dataset.homepageGameSlot);
-    requestDrop(mode, index, Number(payload.storyId));
-  });
+    if (!wasActive) return;
+    if (fromPreview) {
+      suppressPreviewClick = true;
+      setTimeout(() => { suppressPreviewClick = false; }, 0);
+    }
+    if (!dropped) return;
+    const index = mode === "hero" ? SLOTS.indexOf(dropped.dataset.homepageSlot) : Number(dropped.dataset.homepageGameSlot);
+    requestDrop(mode, index, storyId);
+  }, { capture: true });
+  window.addEventListener("pointercancel", endDrag, { capture: true });
   pageRoot.addEventListener("click", (event) => {
+    if (suppressPreviewClick) return;
     const slot = event.target.closest?.("[data-homepage-slot]");
     if (!slot) return;
     event.preventDefault();
@@ -460,6 +488,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     decoratePreview();
   });
   pageRoot.addEventListener("click", (event) => {
+    if (suppressPreviewClick) return;
     const slot = event.target.closest?.("[data-homepage-game-slot]");
     if (!slot) return;
     event.preventDefault();
@@ -507,6 +536,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   updatePreviewNavigation();
   stageStatus.textContent = "Ready to edit";
   preview.mount();
+  preview.refreshInitialDoc();
   setupRevisionHistory(form, {
     formDataBeforeRestore: () => new FormData(form),
     onHistoryModeChange: (active) => form.classList.toggle("page-editor--history", active),
