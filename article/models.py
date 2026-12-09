@@ -779,7 +779,7 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
         max_length=20,
         blank=True,
         default='',
-        verbose_name="Sport",
+        verbose_name="Game analysis sport",
         help_text="Required for game analyses shown in a sport-specific homepage filter.",
     )
 
@@ -813,6 +813,7 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
 
     lede = models.TextField(
         # Was called "snippet" in Dispatch - do not want to reuse this work, so we call it 'lede' instead
+        verbose_name="Standfirst",
         null=False,
         blank=True,
         default='',
@@ -832,6 +833,7 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
     #-----Category and Tag stuff-----
     category_page = models.ForeignKey(
         "section.CategoryPage",
+        verbose_name="Beat",
         blank=True,
         null=True,
         on_delete=models.SET_NULL,
@@ -1542,6 +1544,7 @@ class StandardArticlePage(ArticlePage):
     show_in_menus = True
 
     standpoint_disclosure = RichTextField(
+        "Standpoint override",
         blank=True,
         default="",
         help_text="Optional context about the writer's standpoint or relationship to the subject.",
