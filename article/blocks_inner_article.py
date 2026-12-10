@@ -54,7 +54,7 @@ class StandardHeader(blocks.StructBlock):
     
     title = blocks.CharBlock(
         required=False,
-        label="Alternate title",
+        label="Alternate Headline",
         help_text="When there is a \"special feature\" or full-width style article, sometimes we would like to override the title as it render in the template",
         max_length=255,
     )
@@ -65,12 +65,14 @@ class StandardHeader(blocks.StructBlock):
     )
     above_cut_lede = blocks.RichTextBlock(
         required=False,
+        label="Deck",
         help_text="Articles that use a special header/banner often contain a second lede/abstract summary ",
     )
     overwrite_image = blocks.ListBlock(
         image_blocks.CaptionedImageBlock(),
         max_num = 1,
         default = [],
+        label= "Override Featured Image",
         help_text="ONLY SET THIS IF YOU WANT SEPARATE IMAGES FOR THE HEADER AND THE ARTICLE LISTING WITHIN SECTION PAGES.")
     
     media_type = "image"
