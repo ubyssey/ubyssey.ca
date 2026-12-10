@@ -54,7 +54,7 @@ class StandardHeader(blocks.StructBlock):
     
     title = blocks.CharBlock(
         required=False,
-        label="Alternate title",
+        label="Alternate Headline",
         help_text="When there is a \"special feature\" or full-width style article, sometimes we would like to override the title as it render in the template",
         max_length=255,
     )

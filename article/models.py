@@ -299,7 +299,7 @@ class ArticleFeaturedMediaOrderable(Orderable):
         help_text="Optional display caption for the redesigned article cover. Existing legacy captions are not shown here automatically.",
     )
     credit = models.TextField(blank=True, null=False, default='')
-    alt_text = models.TextField(blank=True, null=False, default='',
+    alt_text = models.TextField(verbose_name="Alt Text", blank=True, null=False, default='',
         help_text="For accessibility to screen reader users, enter a description of this image. Included any relevant text inside the image.")
     # style = models.CharField(max_length=255, blank=True, null=False, default='')
     # width = models.CharField(max_length=255, blank=True, null=False, default='')
@@ -321,14 +321,14 @@ class ArticleFeaturedMediaOrderable(Orderable):
     panels = [
         MultiFieldPanel(
             [
-                FieldPanel("image"),
-                FieldPanel("video"),
+                FieldPanel("image", heading="Featured Image"),
+                FieldPanel("video", heading="Featured Video"),
             ],
             heading="Media Choosers",
         ),
         MultiFieldPanel(
             [
-                FieldPanel("cover_caption"),
+                FieldPanel("cover_caption", heading="Caption"),
                 FieldPanel("credit"),
                 FieldPanel("alt_text"),
             ],
@@ -353,7 +353,7 @@ class ArticleDeadline(Orderable):
     date = models.DateTimeField(
         null=True,
         blank=True,
-        verbose_name="Deadline",
+        verbose_name="Due",
         help_text = "The targeted deadline for this deliverable.",
     )
     completed = models.BooleanField(
@@ -870,7 +870,9 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
     )
 
     # template #TODO
+    
 
+    #PROMOTE PAGE MAYBE?
     #-----Promote panel stuff------
     is_breaking = models.BooleanField(
         null=False,
@@ -889,7 +891,7 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
         null=False, 
         blank=True, 
         default='',
-        verbose_name="SEO Keyword",
+        verbose_name="Search Engine Optimization",
     ) # AKA "Focus Keywords" in the old Dispatch frontend
     seo_description = models.TextField(
         null=False,
@@ -1044,11 +1046,11 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
         ),
         FieldPanel("deadline", help_text="This field sets the deadline for a contributor to file a draft."),
         # InlinePanel("article_authors", min_num=1, max_num=20, label="Author"),
-        InlinePanel("deadline_list"),
-        FieldPanel("article_status", help_text = "This field indicates the current status of an article."),
-        FieldPanel("assignment_memo", help_text="Guidance from a section editor about how to approach a story"),
-        FieldPanel("ethics_notes", help_text="Advice from a section editor about the ethics of a story"),
-        FieldPanel("assignment_folder", help_text="Link to the drive folder for storing assignment related materials"),
+        InlinePanel("deadline_list", label="Deadlines"),
+        FieldPanel("article_status", heading="Status", help_text = "This field indicates the current status of an article."),
+        FieldPanel("assignment_memo", heading="Assignment Memo", help_text="Guidance from a section editor about how to approach a story"),
+        FieldPanel("ethics_notes", heading="Ethics Notes", help_text="Advice from a section editor about the ethics of a story"),
+        FieldPanel("assignment_folder", heading="Assignment Folder", help_text="Link to the drive folder for storing assignment related materials"),
         FieldPanel("limited_access"),
     ] # promote_panels
     settings_panels = SectionablePage.settings_panels + [
@@ -1624,6 +1626,7 @@ class StandardArticlePage(ArticlePage):
             if errors:
                 raise ValidationError(errors)
     full_bleed_nav_color = models.CharField(
+        verbose_name="Full bleed Nav Colour",
         max_length=5,
         choices=(("white", "White"), ("black", "Black")),
         default="white",
