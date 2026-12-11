@@ -220,27 +220,18 @@
               <span class="slider round"></span>
             </label>
           </span>
+          <span class="sidebar-toggle-row"> Use Toolbar Icons
+            <label class="copyswitch switch filter">
+              <input type="checkbox" id="use-toolbar-icons-toggle">
+              <span class="slider round"></span>
+            </label>
+          </span>
           <span class="sidebar-toggle-row"> Show Toolbar Layout Options
             <label class="copyswitch switch filter">
               <input type="checkbox" id="show-layout-options-toggle">
               <span class="slider round"></span>
             </label>
           </span>
-          <label>Article Zoom Level</label>
-          <input type="range" id="article-zoom-level" list="article-zoom-levels" min="0.5" max="1.5" step="0.1"></input>
-          <datalist id="article-zoom-levels">
-            <option value="0.5"></option>
-            <option value="0.6"></option>
-            <option value="0.7"></option>
-            <option value="0.8"></option>
-            <option value="0.9"></option>
-            <option value="1"></option> 
-            <option value="1.1"></option>
-            <option value="1.2"></option>
-            <option value="1.3"></option>
-            <option value="1.4"></option>
-            <option value="1.5"></option>
-          </datalist>
           <label>Editor Zoom Level</label>
           <input type="range" id="editor-zoom-level" list="editor-zoom-levels" min="0.5" max="1.5" step="0.1"></input>
           <datalist id="editor-zoom-levels">
@@ -256,8 +247,23 @@
             <option value="1.4"></option>
             <option value="1.5"></option>
           </datalist>
+          <label>Article Zoom Level</label>
+          <input type="range" id="article-zoom-level" list="article-zoom-levels" min="0.5" max="1.5" step="0.1"></input>
+          <datalist id="article-zoom-levels">
+            <option value="0.5"></option>
+            <option value="0.6"></option>
+            <option value="0.7"></option>
+            <option value="0.8"></option>
+            <option value="0.9"></option>
+            <option value="1"></option> 
+            <option value="1.1"></option>
+            <option value="1.2"></option>
+            <option value="1.3"></option>
+            <option value="1.4"></option>
+            <option value="1.5"></option>
+          </datalist>
           <label>Toolbar Zoom Level</label>
-          <input type="range" id="toolbar-zoom-level" list="toolbar-zoom-levels" min="0.5" max="2.0" step="0.1"></input>
+          <input type="range" id="toolbar-zoom-level" list="toolbar-zoom-levels" min="0.5" max="1.5" step="0.1"></input>
           <datalist id="toolbar-zoom-levels">
             <option value="0.5"></option>
             <option value="0.6"></option>
@@ -270,11 +276,6 @@
             <option value="1.3"></option>
             <option value="1.4"></option>
             <option value="1.5"></option>
-            <option value="1.6"></option>
-            <option value="1.7"></option>
-            <option value="1.8"></option>
-            <option value="1.9"></option>
-            <option value="2.0"></option>
           </datalist>
         <button type="button" class="page-editor-topbar__button" data-kick-other-users>Kick other users</button>
       </section>
