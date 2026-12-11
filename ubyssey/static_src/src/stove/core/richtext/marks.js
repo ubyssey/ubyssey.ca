@@ -17,6 +17,7 @@ export function markRangeAtCursor(state, markType, attrs = null) {
     const child = parent.child(index);
     const start = pos;
     const end = start + child.nodeSize;
+    console.log(child.marks);
     const mark = markType.isInSet(child.marks);
     if (mark && (!attrs || sameMarkAttrs(mark.attrs, attrs)) && start <= offset && offset <= end) {
       match = mark;

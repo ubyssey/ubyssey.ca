@@ -4,7 +4,7 @@
 import { createRoot } from "react-dom/client";
 import { setBlockType, toggleMark } from "prosemirror-commands";
 import { undo, redo } from "prosemirror-history";
-import { startFootnoteCommand, startCommentCommand } from "./annotations/index.js";
+import { startFootnoteCommand, startCommentCommand, toggleHighlightCommand } from "./annotations/index.js";
 import { promptLinkCommand } from "./link_dialog.jsx";
 import { suggestionModeIsActive, toggleSuggestionMode } from "./plugins.js";
 
@@ -21,6 +21,7 @@ const TOOLBAR_ITEMS = [
   //["orderedList", "1.", "Ordered list"],
   ["comment", "Comment", "Comment"],
   ["suggestionMode", "Suggest", "Toggle suggestion mode"],
+  ["highlight", "Highlight", "Highlight"],
   ["footnote", "Footnote", "Footnote"],
 ];
 
@@ -187,6 +188,7 @@ function toolbarCommand(view, key) {
     // Disabled for now as I can't get them to work with history properly
     //bulletList: schema.nodes.bullet_list && wrapInList(schema.nodes.bullet_list),
     //orderedList: schema.nodes.ordered_list && wrapInList(schema.nodes.ordered_list),
+    highlight: schema.marks.highlight && toggleHighlightCommand(schema.marks.highlight),
     comment: schema.marks.comment && startCommentCommand(schema.marks.comment),
     footnote: schema.marks.footnote && startFootnoteCommand(schema.marks.footnote),
   };

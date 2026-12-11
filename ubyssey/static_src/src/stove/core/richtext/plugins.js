@@ -48,6 +48,7 @@ export function isSelectionCommentButtonEnabled() {
 export function editorPlugins(schema, {includeHistory = true, undoCommand = undo, redoCommand = redo, allowAnnotations = true} = {}) {
   return [
     linkBubblePlugin(schema),
+    highlightBubblePlugin(schema),
     ...(allowAnnotations ? [selectionCommentBubblePlugin(schema), activeCommentPlugin(schema), footnoteSelectionPlugin(schema), footnotePastePlugin(schema), frozenFootnotePlugin(schema), suggestionPlugin(schema)] : []),
     keymap(buildEditorKeymap(schema, { undoCommand, redoCommand, allowAnnotations })),
     keymap(baseKeymap),
@@ -654,6 +655,79 @@ function selectionCommentBubblePlugin(schema) {
           document.removeEventListener("mousedown", hideForOtherBlock, true);
           document.removeEventListener("mouseup", finishMouseSelection, true);
           if (animationFrame !== null) window.cancelAnimationFrame(animationFrame);
+          bubble.remove();
+        },
+      };
+    },
+  });
+}
+
+function highlightBubblePlugin(schema) {
+  const highlightMark = schema.marks.highlightMark;
+  return new Plugin({
+    view(editorView) {
+      const bubble = document.createElement("div");
+      const colour1Button = document.createElement("button");
+      const colour2Button = document.createElement("button");
+      const colour3Button = document.createElement("button");
+      const removeButton = document.createElement("button");
+      
+      bubble.className = "pm-highlight-bubble";
+      bubble.hidden = true;
+      colour1Button.type = "button";
+      colour1Button.className = "pm-link-bubble__action";
+      colour1Button.textContent = "1";
+      colour2Button.type = "button";
+      colour2Button.className = "pm-link-bubble__action";
+      colour2Button.textContent = "1";
+      colour3Button.type = "button";
+      colour3Button.className = "pm-link-bubble__action";
+      colour3Button.textContent = "1";
+      removeButton.type = "button";
+      removeButton.className = "pm-link-bubble__action pm-link-bubble__action--remove";
+      removeButton.textContent = "Remove";
+
+      // Keep text selection on link when clicking buttons
+      [colour1Button, colour2Button, colour3Button, removeButton].forEach((button) => button.addEventListener("mousedown", (event) => event.preventDefault()));
+      
+      colour1Button.addEventListener("click", () => {
+        // Change Colour
+      });
+
+      colour2Button.addEventListener("click", () => {
+        // Change Colour
+      });
+
+      colour3Button.addEventListener("click", () => {
+        // Change Colour
+      });
+      
+      removeButton.addEventListener("click", () => {
+        const range = markRangeAtCursor(editorView.state, highlightMark);
+        if (!range) return;
+        editorView.dispatch(editorView.state.tr.removeMark(range.from, range.to, highlightMark));
+        editorView.focus();
+      });
+
+      bubble.appendChild(colour1Button);
+      bubble.appendChild(colour2Button);
+      bubble.appendChild(colour3Button);
+      bubble.appendChild(removeButton);
+      editorView.dom.parentNode.appendChild(bubble);
+      const pageBlock = editorView.dom.closest("[data-article-block]");
+
+      return {
+        update(view) {
+          const range = markRangeAtCursor(view.state, highlightMark);
+          // Apply brightness
+          bubble.hidden = false;
+          const start = view.coordsAtPos(range.from);
+          const end = view.coordsAtPos(range.to);
+          const offset = bubble.offsetParent.getBoundingClientRect();
+          bubble.style.left = `${(start.left + end.right) / 2 - offset.left}px`;
+          bubble.style.top = `${Math.min(start.top, end.top) - offset.top}px`;
+        },
+        destroy() {
           bubble.remove();
         },
       };

@@ -17,4 +17,8 @@ export {
   setupFootnoteSidebar,
   startFootnoteCommand,
 } from "./footnotes.jsx";
+export {
+  highlightMarkSpec,
+  toggleHighlightCommand,
+} from "./highlights.js";
 export { markRangeAtCursor, marksAtCursor } from "../marks.js";
