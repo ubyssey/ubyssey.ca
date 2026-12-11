@@ -711,9 +711,6 @@ function linkBubblePlugin(schema) {
       const link = document.createElement("a");
       const editButton = document.createElement("button");
       const removeButton = document.createElement("button");
-      const linkIcon = document.createElement("ion-icon");
-      const editIcon = document.createElement("ion-icon");
-      const deleteIcon = document.createElement("ion-icon");
       
       bubble.className = "pm-link-bubble";
       bubble.hidden = true;
@@ -721,17 +718,10 @@ function linkBubblePlugin(schema) {
       link.rel = "noopener noreferrer";
       editButton.type = "button";
       editButton.className = "pm-link-bubble__action";
-      editButton.title = "Edit";
+      editButton.textContent = "Edit";
       removeButton.type = "button";
       removeButton.className = "pm-link-bubble__action pm-link-bubble__action--remove";
-      removeButton.title = "Remove";
-
-      linkIcon.name = "open-outline";
-      editIcon.name = "pencil-outline";
-      deleteIcon.name = "trash-outline";
-      link.appendChild(linkIcon);
-      editButton.appendChild(editIcon);
-      removeButton.appendChild(deleteIcon);
+      removeButton.textContent = "Remove";
 
       // Keep text selection on link when clicking buttons
       [editButton, removeButton].forEach((button) => button.addEventListener("mousedown", (event) => event.preventDefault()));
@@ -762,7 +752,7 @@ function linkBubblePlugin(schema) {
             return;
           }
           link.href = href;
-          link.title = href;
+          link.textContent = href;
           bubble.hidden = false;
           const start = getZoomedCoordsAtPos(bubble, view.coordsAtPos(range.from));
           const end = getZoomedCoordsAtPos(bubble, view.coordsAtPos(range.to));

@@ -3,7 +3,6 @@
 import html
 import json
 from datetime import timedelta
-from uuid import uuid4
 
 from django.db.models import Q
 from django.utils import timezone
@@ -204,22 +203,12 @@ def apply_homepage_form(page, data):
     page.homepage_divider_order = dividers
     page.game_analysis_enabled = games["enabled"]
     existing = next((block for block in (page.game_analysis.raw_data or []) if block.get("type") == "panel"), None)
-    item_ids = {}
-    for source in (published_page, page):
-        source_panel = next((block for block in (source.game_analysis.raw_data or []) if block.get("type") == "panel"), None)
-        if not source_panel:
-            continue
-        for item in source_panel.get("value", {}).get("articles", []):
-            value = item.get("value", item)
-            article_id = value.get("article") if isinstance(value, dict) else None
-            if article_id and item.get("id"):
-                item_ids[int(article_id)] = item["id"]
     panel = {
         "type": "panel",
         "value": {
             "active_sports": sports,
             "articles": [
-                {"id": item_ids.get(value) or str(uuid4()), "type": "item", "value": {
+                {"type": "item", "value": {
                     "article": value,
                     "sport": (getattr(by_id[value], "covered_sport", "") or legacy_sports.get(value, "")) if value else "",
                 }}

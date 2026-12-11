@@ -10,7 +10,6 @@ import { suggestionModeIsActive, toggleSuggestionMode } from "./plugins.js";
 
 const SHOW_LAYOUT_OPTIONS_STORAGE_KEY = "manuscript-show-layout-options";
 const LAYOUT_OPTION_STORAGE_KEY = "manuscript-layout-option";
-const USE_TOOLBAR_ICONS_STORAGE_KEY = "manuscript-use-toolbar-icons";
 
 const TOOLBAR_ITEMS = [
   ["undo", "↶", "Undo"],
@@ -27,22 +26,6 @@ const TOOLBAR_ITEMS = [
   ["suggestionMode", "Suggest", "Toggle suggestion mode"],
   ["footnote", "Footnote", "Footnote"],
 ];
-
-const TOOLBAR_ICONS = {
-  undo: "arrow-undo-outline",
-  redo: "arrow-redo-outline",
-  link: "link-outline",
-  comment: "chatbox-ellipses-outline",
-  insert: "add-sharp",
-  edit: "pencil-outline",
-  moveUp: "arrow-up-outline",
-  moveDown: "arrow-down-outline",
-  delete: "trash-outline",
-  left: "chevron-back-sharp",
-  right: "chevron-forward-sharp",
-  both: "chevron-expand-sharp",
-  none: "chevron-collapse-sharp",
-};
 
 function layoutOptions(key) {
   // Should make this work for homepage etc
@@ -65,17 +48,15 @@ export function createEditorToolbar(root, {
   const reactRoot = createRoot(root);
 
   function update() {
-    const useToolbarIcons = window.localStorage.getItem(USE_TOOLBAR_ICONS_STORAGE_KEY) === "true";
     reactRoot.render(
       <EditorToolbar
         view={activeView}
         history={history}
         onHistoryCommand={onHistoryCommand}
-        extraControls={renderExtraControls(useToolbarIcons)}
+        extraControls={renderExtraControls()}
         rightControls={renderRightControls()}
         layoutControls={renderLayoutControls()}
         toolbarItems={toolbarItems}
-        useToolbarIcons={useToolbarIcons}
         refresh={update}
       />,
     );
@@ -98,7 +79,6 @@ export function createEditorToolbar(root, {
     return true;
   }
 
-  // Layout Options Toggle
   const showLayoutOptionsToggle = document.querySelector("#show-layout-options-toggle");
 
   const setShowLayoutOptions = () => {
@@ -119,17 +99,6 @@ export function createEditorToolbar(root, {
   }
   layoutOptions(currentLayoutOption);
 
-  // Toolbar Icons Toggle
-  const useToolbarIconsToggle = document.querySelector("#use-toolbar-icons-toggle");
-
-  const useToolbarIcons = () => {
-    window.localStorage.setItem(USE_TOOLBAR_ICONS_STORAGE_KEY, String(useToolbarIconsToggle.checked));
-    update();
-  };
-
-  useToolbarIconsToggle.checked = window.localStorage.getItem(USE_TOOLBAR_ICONS_STORAGE_KEY) === "true";
-  useToolbarIconsToggle.addEventListener("change", useToolbarIcons);
-
   update();
   return {
     setView(nextView) {
@@ -145,7 +114,7 @@ export function createEditorToolbar(root, {
   };
 }
 
-function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls, rightControls, layoutControls, toolbarItems, useToolbarIcons }) {
+function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls, rightControls, layoutControls, toolbarItems }) {
 
   return (
     <div className="pm-editor-toolbar">
@@ -175,7 +144,7 @@ function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls
                 }
               }}
             >
-              <ToolbarButtonLabel action={key} label={label} useIcons={useToolbarIcons} />
+              {label}
             </button>
           );
         })}
@@ -185,11 +154,6 @@ function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls
       {rightControls && <div className="pm-editor-toolbar__selection">{rightControls}</div>}
     </div>
   );
-}
-
-export function ToolbarButtonLabel({ action, label, useIcons }) {
-  const icon = useIcons && TOOLBAR_ICONS[action];
-  return icon ? <ion-icon name={icon}/> : label;
 }
 
 function toolbarItemIsActive(view, key) {
@@ -273,10 +237,10 @@ function renderLayoutControls() {
     <>
       <span className="pm-editor-toolbar__separator" aria-hidden="true"></span>
       {
-        [["left", "Left"], 
-        ["both", "Both"], 
-        ["right", "Right"],
-        ["none", "None"]].map(([key, title]) => {
+        [["left", "L", "Left"], 
+        ["both", "B", "Both"], 
+        ["right", "R", "Right"],
+        ["none", "N", "None"]].map(([key, label, title]) => {
           return (
             <button
               key={key}
@@ -285,7 +249,7 @@ function renderLayoutControls() {
               className={`pm-editor-toolbar__button pm-editor-toolbar__button--${key}`}
               onClick={() => layoutOptions(key)}
             >
-              <ToolbarButtonLabel action={key} label={title} useIcons />
+              {label}
             </button>
           )
         })

@@ -43,7 +43,6 @@
 .hp-hero .hp-card[data-headline-horizontal="left"] h2,.hp-hero .hp-card[data-headline-horizontal="right"] h2{margin-inline:0}
 .hp-hero .hp-card[data-homepage-style]{display:flex;flex-direction:column}
 .hp-hero .hp-card[data-homepage-style] .hp-card__copy{flex:1;display:flex;flex-direction:column;justify-content:center}
-.hp-hero .hp-card[data-homepage-style] .hp-beat{align-self:flex-start;width:max-content;max-width:100%;text-align:center}
 .hp-hero .hp-card[data-headline-vertical="top"] .hp-card__copy{justify-content:flex-start}
 .hp-hero .hp-card[data-headline-vertical="bottom"] .hp-card__copy{justify-content:flex-end}
 .hp-games .hp-game-card[data-homepage-style] h3{font-weight:var(--hp-headline-weight);font-variation-settings:"wdth" var(--hp-headline-width),"wght" var(--hp-headline-weight)}

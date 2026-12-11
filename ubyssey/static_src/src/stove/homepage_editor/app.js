@@ -67,9 +67,6 @@ function formatDay(iso) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   const form = document.querySelector("[data-page-form]");
-  const initialPreview = document.createElement("template");
-  initialPreview.innerHTML = readJson("homepage-initial-preview");
-  document.querySelector("[data-page-shadow]").append(initialPreview.content);
   const pageRoot = setupPageShadow();
   const storyCatalog = readJson("homepage-editor-stories");
   const lookout = readJson("homepage-editor-lookout");
@@ -115,7 +112,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const dialog = form.querySelector("[data-drop-dialog]");
   const stageStatus = form.querySelector("[data-stage-status]");
   const stageCanvas = form.querySelector(".homepage-stage__canvas");
-  const desk = form.querySelector(".homepage-desk");
 
   // Viewport units inside a shadow root still refer to the browser window,
   // not this narrower pane. Render at the real viewport width, then fit that
@@ -291,7 +287,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderStyleEditor();
     if (next === "games") pageRoot.querySelector(".hp-games")?.scrollIntoView({ block: "center", behavior: "smooth" });
     if (next === "dividers") pageRoot.querySelector(".hp-promo")?.scrollIntoView({ block: "center", behavior: "smooth" });
-    if (next === "hero") stageCanvas.scrollTo({ top: 0, behavior: "smooth" });
+    if (next === "hero") pageRoot.querySelector(".hp-hero")?.scrollIntoView({ block: "start", behavior: "smooth" });
   };
 
   const place = (mode, index, storyId, action) => {
@@ -335,7 +331,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   form.addEventListener("click", (event) => {
     const target = event.target;
-    if (target.closest?.("[data-desk-top]")) { desk.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const tabButton = target.closest?.("[data-desk-tab]");
     if (tabButton) return setTab(tabButton.dataset.deskTab);
     const toggle = target.closest?.("[data-expand-id]");
@@ -491,7 +486,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTab("hero");
     renderStyleEditor();
     decoratePreview();
-    desk.scrollTo({ top: desk.scrollHeight, behavior: "smooth" });
   });
   pageRoot.addEventListener("click", (event) => {
     if (suppressPreviewClick) return;
@@ -503,7 +497,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     setTab("games");
     renderStyleEditor();
     decoratePreview();
-    desk.scrollTo({ top: desk.scrollHeight, behavior: "smooth" });
   });
   pageRoot.addEventListener("click", (event) => {
     if (event.target.closest?.("a, button")) event.preventDefault();
