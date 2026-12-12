@@ -8,11 +8,16 @@ export async function fetchPreviewHtml(url, formData, signal = null) {
     signal,
   });
 
-  if (!formData.get("revision") && !response.ok) {
-    document.dispatchEvent(new Event("editor-save-failed"));
+  let payload;
+  try {
+    payload = await response.json();
+  } catch (_error) {
+    payload = {};
   }
 
-  const payload = await response.json();
+  if (!formData.get("revision") && !response.ok) {
+    document.dispatchEvent(new CustomEvent("editor-save-failed", { detail: payload.errors || {} }));
+  }
 
   return {
     html: response.ok && payload.html ? payload.html : null,

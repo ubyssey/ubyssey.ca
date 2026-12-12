@@ -3,6 +3,7 @@
 import json
 
 from article.models import ArticlePage
+from home.models import HomePage
 from wagtail.fields import StreamField
 
 from .forms import authors, featured_media, metadata
@@ -12,6 +13,11 @@ from .serialization import generate_public_streamfield
 def process_editor_forms(page, data, preview=False):
     if isinstance(page, ArticlePage):
         return process_manuscript_forms(page, data, preview=preview)
+
+    if isinstance(page, HomePage):
+        from stove.editors.homepage.editor import apply_homepage_form
+
+        return apply_homepage_form(page, data), None, None, None
 
     return process_streamfields(page, data, preview=preview), None, None, None
 

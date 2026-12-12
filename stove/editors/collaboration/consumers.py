@@ -13,6 +13,7 @@ from pycrdt.websocket.django_channels_consumer import (
 )
 
 from wagtail.models import Page
+from home.models import HomePage
 from stove.models import PageCollaboration
 from stove.editors.collaboration.wagtail import WAGTAIL_EDITING_CLOSE_CODE
 from stove.editors.collaboration.presence import (
@@ -274,7 +275,10 @@ class PageYjsConsumer(YjsConsumer):
 
     @database_sync_to_async
     def _page_exists(self):
-        return Page.objects.filter(pk=self.page_id).exists()
+        if not Page.objects.filter(pk=self.page_id).exists():
+            return False
+        homepage = HomePage.objects.filter(pk=self.page_id).first()
+        return homepage is None or homepage.permissions_for_user(self.scope["user"]).can_edit()
 
     @database_sync_to_async
     def _claim_stove_presence(self):
