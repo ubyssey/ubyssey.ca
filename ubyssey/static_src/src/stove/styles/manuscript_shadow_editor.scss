@@ -272,6 +272,7 @@ span[data-footnote-anchor="true"]:has(.pm-footnote--selected)::before {
     background: var(--background, white);
     max-width: calc((100vw) - 24px);
     margin: 0 auto;
+    margin-left: var(--toolbar-sidebar-offset, auto);
 }
 
 .pm-page-toolbar:empty {

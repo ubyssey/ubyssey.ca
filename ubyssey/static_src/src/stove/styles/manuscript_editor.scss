@@ -159,6 +159,11 @@ body {
     overflow: hidden;
 }
 
+.manuscript-editor[data-manuscript-sidebars-hidden="left"] #page-shadow,
+.manuscript-editor[data-manuscript-sidebars-hidden="both"] #page-shadow {
+    --toolbar-sidebar-offset: calc(20vw / var(--zoom) / var(--article-zoom, 1) / var(--toolbar-zoom, 1));
+}
+
 .manuscript-editor[data-manuscript-sidebars-hidden="right"] .metadata-editor--right,
 .manuscript-editor[data-manuscript-sidebars-hidden="both"] .metadata-editor--right {
     padding: 0;

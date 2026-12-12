@@ -40,8 +40,6 @@ const TOOLBAR_ICONS = {
   delete: "trash-outline",
   left: "chevron-back-sharp",
   right: "chevron-forward-sharp",
-  both: "chevron-expand-sharp",
-  none: "chevron-collapse-sharp",
 };
 
 function layoutOptions(key) {
@@ -73,7 +71,7 @@ export function createEditorToolbar(root, {
         onHistoryCommand={onHistoryCommand}
         extraControls={renderExtraControls(useToolbarIcons)}
         rightControls={renderRightControls()}
-        layoutControls={renderLayoutControls()}
+        layoutControls={renderLayoutControls(update)}
         toolbarItems={toolbarItems}
         useToolbarIcons={useToolbarIcons}
         refresh={update}
@@ -268,28 +266,33 @@ function sharedHistoryCommand(history, action) {
   };
 }
 
-function renderLayoutControls() {
+function renderLayoutControls(update) {
+  const currentLayout = window.localStorage.getItem(LAYOUT_OPTION_STORAGE_KEY);
+  
+  // Given the clicked button key, and current layout, return the next layout
+  const nextLayout = {
+    left: { none: "left", left: "none", right: "both", both: "right" },
+    right: { none: "right", left: "both", right: "none", both: "left" },
+  };
+
   return (
     <>
       <span className="pm-editor-toolbar__separator" aria-hidden="true"></span>
-      {
-        [["left", "Left"], 
-        ["both", "Both"], 
-        ["right", "Right"],
-        ["none", "None"]].map(([key, title]) => {
-          return (
-            <button
-              key={key}
-              title={title}
-              type="button"
-              className={`pm-editor-toolbar__button pm-editor-toolbar__button--${key}`}
-              onClick={() => layoutOptions(key)}
-            >
-              <ToolbarButtonLabel action={key} label={title} useIcons />
-            </button>
-          )
-        })
-      }
+      {[["left", "Left"], ["right", "Right"]].map(([key, title]) => (
+        <button
+          key={key}
+          title={`Hide ${title} sidebar`}
+          aria-pressed={currentLayout === key || currentLayout === "both"}
+          type="button"
+          className={`pm-editor-toolbar__button pm-editor-toolbar__button--${key}`}
+          onClick={() => {
+            layoutOptions(nextLayout[key][currentLayout]);
+            update();
+          }}
+        >
+          <ToolbarButtonLabel action={key} label={title} useIcons />
+        </button>
+      ))}
     </>
   );
 }
