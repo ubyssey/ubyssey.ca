@@ -302,9 +302,14 @@ input:checked + .slider:before {
   border-left-color: rgb(227, 228, 85);
 }
 
-.article-row:hover {
+.article-row:hover:not(.article-row__selected) {
   background-color: #f6f6f6;
   box-shadow:0 2px 9px rgba(23,33,54,.24);
+}
+
+.article-row__selected {
+  background-color: #f0f0f0;
+  box-shadow:0 3px 12px rgba(23,33,54,.64);
 }
 
 .article-row__top strong {
@@ -1031,7 +1036,7 @@ h5 + .edit-field--deadlines {
 
 .metadata-editor {
   margin-left: auto;
-    z-index: 100;
+    z-index: 50;
     height: 100%;
     overflow-y:hidden;
     overflow-x: hidden;
@@ -1040,6 +1045,33 @@ h5 + .edit-field--deadlines {
     border-left: 2px solid #bbbbbb;
     background-color: rgb(249, 250, 252);
     width: 100%;
+    position: relative;
+}
+
+.metadata-editor--tabs {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr 1fr !important;
+  font: 700 16px/1.4 "articulat-cf",sans-serif;
+}
+
+.metadata-editor--tabs button {
+  color: var(--ubyssey-blue);
+  width: 100%;
+  border-bottom: solid 1px var(--ubyssey-blue) !important;
+  border-radius: 0px !important;
+  
+}
+.metadata-editor--tabs [aria-selected="true"] {
+  border-bottom: solid 3px var(--ubyssey-blue) !important;
+  // background-color: red !important;
+}
+
+.metadata-editor > .tab-content {
+  margin-top: 40px; 
 }
 
 @media (max-width: 875px) {

@@ -235,8 +235,7 @@ function SidebarViewsSelector({selectedPage, updatePage, createPage, activeSideb
         }
       }}
       transition={false}
-      id="noanim-tab-example"
-      className="mb-3"
+      className="metadata-editor--tabs"
     >
       <Tab eventKey={SIDEBAR_TYPES.CREATE} title="Create">
         <CreateSidebar 
