@@ -1,8 +1,12 @@
 import SvgStoveNameplateBlue from './stove-nameplate-blue.svg';
-import sidebarSections from './SidebarSections.json'
-
+import SvgStoveIcon from './stove-icon-blue.svg';
+import sidebarSections from './SidebarSections.json';
+import { useState } from "react";
 
 export default function NavigationSidebar() {
+
+  const [isHovered, setIsHovered] = useState(false);
+
   function SectionGroup({groupName, sections}) {
     const sectionItems = sections.map(section => 
         <li className={`section-navigation-item ${section.disabled ? 'section-navigation-item-disabled' : ''}`}><a href={section.path}>{section.name}</a></li>
@@ -21,8 +25,17 @@ export default function NavigationSidebar() {
     )
   }
 
-  return <div class="navigation-panel">
-            <div className="stove-logo-container"><a href="/stove"><SvgStoveNameplateBlue className="stove-logo"/></a></div>
-          {sectionGroups}
+  return <div class="navigation-panel" 
+      onMouseLeave={() => setIsHovered(false)}>
+        {isHovered ?
+      <div class="expanded-navigation-panel">
+                <div className="stove-logo-container"><a href="/stove"><SvgStoveNameplateBlue className="stove-logo"/></a></div>
+                {sectionGroups}
+      </div>
+      : 
+      <div class="collapsed-navigation-panel">
+        <SvgStoveIcon onMouseEnter={() => setIsHovered(true)} /> 
+      </div>
+      }
   </div>
 }

@@ -128,8 +128,8 @@ function StoriesTracker() {
 
   return (
       <div className="content-tracker">
-        <Group className="grouping">
         <NavigationSidebar/>
+        <Group className="grouping" orientation="horizontal">
         <Panel className="panel main-content-panel" 
             minSize={ layout == 'standard' ? "900px" : "0px" }
             collapsible = {layout == 'collapsed'}
@@ -147,7 +147,7 @@ function StoriesTracker() {
             />
         </Panel>
         <button onClick={toggle} className="sidebar-button">{!editSidebarCollapsed ? "X" : "+"}</button>
-        { layout == 'standard' ? <Separator className="sidebar-resize-handle"/> : ''}
+        <Separator className="sidebar-resize-handle"/>
         <Panel className={layout == 'standard' ? `panel content-sidebar` : `panel content-sidebar content-sidebar--overtop`}
           collapsible minSize={275 }
           onResize={(size) => setEditSidebarCollapsed(size.inPixels === 0)}
