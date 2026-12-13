@@ -3,7 +3,8 @@
 
 {% block stylesheet %}
 <link rel="stylesheet" href="{% static 'ubyssey/css/stove/content_tracker_react.css' %}"></link>
-<link rel="stylesheet" href="https://use.typekit.net/xqc5jbh.css"></link>
+<link rel="stylesheet" href="https://use.typekit.net/ihx1bdj.css">
+<link rel="stylesheet" href="https://use.typekit.net/xqc5jbh.css">
 <script defer src="{% static 'ubyssey/js/stove/story_tracker.js' %}"></script>
 
 {# Temporarily adding this here since it doesn't extend stove base #}
@@ -15,6 +16,27 @@
 {% csrf_token %}
 <div id="content-tracker">
 
+</div>
+
+
+<article>
+<h3>Headline</h3>
+<div>Authors</div>
+<time>Deadline</div>
+<div>Beat</div>
+<div>Status</div>
+</article>
+
+<article class="homepage-story-card">
+    <div class="homepage-story-card__top">
+        <strong> HEADLINE </strong>
+        <button>ID (expand) </button> 
+    </div>
+    <div class="homepage-story-card__meta">
+        Authors
+    </div>
+    <div class="homepage-story-card__status">
+        Status
 </div>
 
 

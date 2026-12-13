@@ -50,13 +50,9 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
       }
     }
 
-
-    return <tr key={page.pk} className={selectedClass}>
-            <td className="slug-cell">
-              <a className={`slug-link slug-link--container ${lockedStatus && 'slug-link--container-disabled'}`} target="_blank" href={ lockedStatus || `${articleUrl.replace("1918", page.pk)}`}>
-              {page["title"]}
-              </a>
-              <div className="slug-cell--button-panel">
+    return <article class={`article-row article-status_${page.article_status}`}>
+      <div class="article-row__top">
+        <div className="article-row__top--button-panel">
                 { !lockedStatus ? <>
                   <button className="slug-cell--edit-button" onClick={() => setSidebar(SIDEBAR_TYPES.EDIT)}><PencilOutline
                     color={'#00000'} 
@@ -81,18 +77,23 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
                     color={"#dc4f3e"}/>
                 }
               </div>
-              <div className={`slug-cell--story-type ${hasStoryType ? "slug-cell--story-type-active" : "slug-cell--story-type-empty"}`}>{hasStoryType ? storyTypeLabel(page["story_form"]) : ""}</div>
-              </td>
-            <td className="authors-cell"><AuthorsSelect 
+              
+        <strong><a className={`article-row__top--link ${lockedStatus && 'article-row__top--link-disabled'}`} target="_blank" href={ lockedStatus || `${articleUrl.replace("1918", page.pk)}`}>
+              {page["title"]}
+              </a>
+              </strong>
+      </div>
+      <div class="article-row__authors">
+        <AuthorsSelect 
               disabled = {page.live || lockedStatus}
               currentAuthors={page.article_authors} 
               handleUpdateAuthors={(newAuthorList) => updateAuthors(page, newAuthorList, statuses[page.article_status].role, updatePage)}
               authorType={statuses[page.article_status].role}
               isPublished={page.live}
               />
-            </td>
-            <td className={`deadline-cell`}>
-              <div className="deadline-cell--container">
+      </div>
+      <div class="article-row__deadline">
+       <div className="deadline-cell--container">
               <DateInput className='deadline-cell--date-input' date={earliestIncompleteDeadline.date} handleUpdateDate={(newDate) => updateDeadline(page, {date: newDate, description: earliestIncompleteDeadline.description, completed: false}, updatePage)} disabled={page.live || lockedStatus}/> 
                  <div className='deadline-cell--extended-indicator' data-tooltip-id={`deadline-additional-${page.pk}`}>{getDeadlineIcon(earliestIncompleteDeadline)}</div>
               </div>
@@ -118,19 +119,15 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
                   
                   : "Add a deadline for when this story's draft should be submitted" }
               </Tooltip>
-              
-            </td>
-              
-            <td><BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/></td>
-            <td><ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/></td>
-            <td className="visuals-cell">
-              <ImageOutline color={'#000000'} height="1.5em" width="1.5em" /> 
-              <BrushOutline color={'#000000'} height="1.5em" width="1.5em" />
-              <VideocamOutline color={'#000000'} height="1.5em" width="1.5em" /></td> {/*#257e4d*/}
-            <td className="media-cell">
-              <PrintOutline color={'#000000'} height="1.5em" width="1.5em" />
-              <HeadsetOutline color={'#000000'} height="1.5em" width="1.5em" /></td> {/*#faa33a*/}
-    </tr>
+      </div>
+      <div class="article-row__beat">
+        <BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/>
+      </div>
+      <div class="article-row__status">
+        <ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/>
+      </div>
+
+    </article>
 }
 
 
@@ -149,7 +146,8 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
 
   return (
     <div className="article-list">
-    <Table striped bordered hover>
+    {rows}
+    {/* <Table striped bordered hover>
        <thead>
             <tr className="table-header">
                 <th className="slug-header">Slug</th>
@@ -165,7 +163,7 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
           {rows}
         </tbody>
       
-    </Table>
+    </Table> */}
     </div>
   )
 }

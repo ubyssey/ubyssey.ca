@@ -260,7 +260,98 @@ input:checked + .slider:before {
 // ------Table Headers------
 // =========================
 
+.article-list {
+  max-width: 1300px;
+  font-family: "articulat-cf", inherit;
+}
 
+.article-row {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
+  padding: 12px;
+  padding-top: 14px;
+  margin-bottom: 16px;
+  margin-right: 8px;
+  margin-left: 8px;
+  border:1px solid #d9dee8;
+  border-left: 6px solid var(--ubyssey-blue);
+  box-shadow:0 2px 9px rgba(23,33,54,.04);
+}
+
+.article-row.article-status_6  {
+  border-left-color: rgb(158, 199, 86);;
+}
+
+.article-row.article-status_2  {
+  border-left-color: rgb(245, 197, 84);
+}
+
+.article-row.article-status_4  {
+  border-left-color: rgb(119, 192, 210);;
+}
+
+.article-row.article-status_5 {
+  border-left-color: rgb(227, 228, 85);
+}
+
+.article-row:hover {
+  background-color: #f6f6f6;
+  box-shadow:0 2px 9px rgba(23,33,54,.24);
+}
+
+.article-row__top strong {
+  font: 600 17px/1.15 "meursault-variable", Georgia, serif
+}
+
+.article-row__top--link {
+  display: inline-block;
+  width: calc(100% - 25px);
+  height: 100%;
+  color: inherit;
+  text-decoration: inherit;
+}
+
+.article-row__top--link:hover{
+  background-color: hsl(192, 50%, 85%);
+  min-height: 3lh;
+
+}
+.article-row__top--link-disabled:hover {
+  background-color: var(--invalid-hover-color);
+  cursor: not-allowed;
+}
+
+.article-row__top--button-panel {
+  float: right;
+  display: none;
+}
+
+.article-row:hover .article-row__top--button-panel {
+  display: initial;
+}
+
+.article-row__deadline {
+  padding-right: 8px;
+}
+
+@media (max-width: 1000px) {
+  .article-row {
+    margin-left: 32px;
+    margin-right: 32px;
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .article-row__top--link:hover{
+    min-height: 1lh;
+  }
+
+  .article-row__top strong {
+    font: 600 22px/1.20 "meursault-variable", Georgia, serif
+  }
+  
+}
 
 .query-panel {
   display: flex;
@@ -385,6 +476,7 @@ input:checked + .slider:before {
 
 .deadline-cell--date-input {
   width: calc(100% - 25px);
+  max-width: 15em;
 }
 
 .deadline-cell--extended-indicator {

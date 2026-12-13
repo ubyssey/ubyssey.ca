@@ -3,10 +3,17 @@ import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 
 const roleColours = {
-    "author": "#e6e6e6",
-    "backfield_editor": "#f5c554",
-    "copy_editor": "#77c0d2",
-    "published_author":  "#c0e5bd"
+    "author": "#e6e6e666",
+    "backfield_editor": "#f5c55466",
+    "copy_editor": "#77c0d266",
+    "published_author":  "#c0e5bd66"
+}
+
+const roleBorders = {
+  "author": "rgba(38, 58, 123, .24)",
+  "backfield_editor": "rgba(128, 81, 31, .24)",
+  "copy_editor": "rgba(23, 36, 72, .24)",
+  "published_author": "rgba(38, 75, 53, .24)"
 }
 
 export function findAuthorName(authorId) {
@@ -54,6 +61,10 @@ export default function AuthorsSelect ({currentAuthors, handleUpdateAuthors, aut
     multiValue: (base) => ({
         ...base,
         backgroundColor: isPublished ? roleColours["published_author"] : roleColours[authorType],
+        // borderColor: isPublished ? roleBorders["published_author"] : roleBorders[authorType],
+        // borderWidth: "2px",
+        // borderStyle: "solid",
+        boxShadow: "0 1.5px 6px " + (isPublished ? roleBorders["published_author"] : roleBorders[authorType])
     }),
     menu: (base) => ({
       ...base,
