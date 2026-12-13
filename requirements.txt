@@ -1,4 +1,4 @@
-Django==5.2.0
+Django==5.2.20
 setuptools>=69.0.0
 wagtail==7.4.1
 git+https://github.com/ubyssey/django-google-storage.git@v0.5.4#egg=django-google-storage-updated
