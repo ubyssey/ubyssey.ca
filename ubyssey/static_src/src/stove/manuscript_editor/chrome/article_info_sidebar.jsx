@@ -40,15 +40,15 @@ function ArticleInfoSidebar({ view, source, contentDoc }) {
   const publishButton = source?.querySelector('[data-editor-action="publish"]');
 
   return (
-    <div className="pm-editor-toolbar__publish">
-      {saved && <span className="pm-editor-toolbar__meta">{saved.textContent.trim()}</span>}
-      {status && <span className="pm-editor-toolbar__meta">{status.textContent.trim()}</span>}
-      {published && <span className="pm-editor-toolbar__meta">{published.textContent.trim()}</span>}
-      <span className="pm-editor-toolbar__meta">
+    <div className="pm-editor-info__publish">
+      {saved && <span className="pm-editor-info__meta">{saved.textContent.trim()}</span>}
+      {status && <span className="pm-editor-info__meta">{status.textContent.trim()}</span>}
+      {published && <span className="pm-editor-info__meta">{published.textContent.trim()}</span>}
+      <span className="pm-editor-info__meta">
         Words: {highlightedWords === null ? wordCount : `${highlightedWords} of ${wordCount}`}
       </span>
       {liveLink && liveLink.href && (
-        <a className="pm-editor-toolbar__link" href={liveLink.href} target="_blank" rel="noopener">
+        <a className="pm-editor-info__link" href={liveLink.href} target="_blank" rel="noopener">
           {liveLink.textContent.trim() || "View Live"}
         </a>
       )}
@@ -57,7 +57,7 @@ function ArticleInfoSidebar({ view, source, contentDoc }) {
           <button
             key={action}
             type="button"
-            className={`pm-editor-toolbar__action pm-editor-toolbar__action--${action}`}
+            className={`pm-editor-info__action pm-editor-info__action--${action}`}
             onClick={() => {
               if (sourceButton.form.requestSubmit) sourceButton.form.requestSubmit(sourceButton);
               else sourceButton.click();

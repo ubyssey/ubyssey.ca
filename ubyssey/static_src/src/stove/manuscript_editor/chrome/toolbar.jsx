@@ -1,4 +1,4 @@
-import { createEditorToolbar as createRichTextToolbar } from "../../core/richtext/toolbar.jsx";
+import { createEditorToolbar as createRichTextToolbar, ToolbarButtonLabel } from "../../core/richtext/toolbar.jsx";
 import { pageEditorState } from "../../core/state.js";
 import { topLevelBlockInfoByIdOrIndex } from "../../core/prosemirror/blocks.js";
 import { blockTypeLabel } from "../../core/prosemirror/stream_node_views.jsx";
@@ -6,7 +6,7 @@ import { blockTypeLabel } from "../../core/prosemirror/stream_node_views.jsx";
 export function createManuscriptToolbar(root, options = {}) {
   return createRichTextToolbar(root, {
     ...options,
-    renderExtraControls: () => <BlockControls actions={pageEditorState.blockActions} />,
+    renderExtraControls: (useIcons) => <BlockControls actions={pageEditorState.blockActions} useIcons={useIcons} />,
     renderRightControls: () => <SelectedBlockLabel/>,
   });
 }
@@ -26,12 +26,12 @@ export function createBlockToolbar(root, options = {}) {
   return createRichTextToolbar(root, {
     ...options,
     toolbarItems: [],
-    renderExtraControls: () => <BlockControls actions={pageEditorState.blockActions} />,
+    renderExtraControls: (useIcons) => <BlockControls actions={pageEditorState.blockActions} useIcons={useIcons} />,
   });
 }
 
 // Not adding to core for now, though might make sense depending on how LiveBlog/Homepage go
-function BlockControls({ actions }) {
+function BlockControls({ actions, useIcons }) {
   const state = actions?.getState() || {
     selected: false,
     upDisabled: true,
@@ -60,7 +60,7 @@ function BlockControls({ actions }) {
           onMouseDown={(event) => { event.preventDefault(); }}
           onClick={() => { actions?.[action](); }}
         >
-          {label}
+          <ToolbarButtonLabel action={action} label={label} useIcons={useIcons} />
         </button>
       ))}
     </>
