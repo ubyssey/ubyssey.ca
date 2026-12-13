@@ -29,14 +29,6 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
 
     const lockedStatus = page.limited_access && (!userGroups.includes("Senior Masthead") && !authorListContainsUser(page.article_authors, currentUser))
 
-    let selectedClass = "";
-
-    if (page.pk === selectedArticleId) {
-      selectedClass="row-selected";
-    }
-
-    let hasStoryType = storyTypeLabel(page["story_form"]) != "[No label provided]";
-
     function setSidebar(mode) {
       setSelectedArticleId(page.pk)
       setActiveSidebar(mode)
@@ -50,7 +42,7 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
       }
     }
 
-    return <article class={`article-row article-status_${page.article_status}`}>
+    return <article class={`article-row article-status_${page.article_status} ${page.pk == selectedArticleId ? 'article-row__selected' : ''}`}>
       <div class="article-row__top">
         <div className="article-row__top--button-panel">
                 { !lockedStatus ? <>
@@ -146,24 +138,7 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
 
   return (
     <div className="article-list">
-    {rows}
-    {/* <Table striped bordered hover>
-       <thead>
-            <tr className="table-header">
-                <th className="slug-header">Slug</th>
-                <th className="byline-header">Assigned To</th>
-                <th className="deadline-header">Deadline</th>
-                <th className="beat-header">Beat</th>
-                <th className="status-header">Status</th>
-                <th className="visuals-header">Visuals</th>
-                <th className="media-header">Media</th>
-            </tr>
-        </thead>
-        <tbody>
-          {rows}
-        </tbody>
-      
-    </Table> */}
+      {rows}
     </div>
   )
 }

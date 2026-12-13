@@ -11,6 +11,12 @@
 
 }
 
+.content-tracker {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 3fr minmax(375px, 1fr);
+}
+
 table, th, td {
         border: 1px solid;
     }
@@ -34,6 +40,7 @@ table, th, td {
 }
 
 .sidebar-button {
+  display: none;
   position: fixed;
   width: 35px;
   height: 35px;
@@ -335,12 +342,12 @@ input:checked + .slider:before {
   padding-right: 8px;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1175px) {
   .article-row {
-    margin-left: 32px;
-    margin-right: 32px;
     grid-template-columns: 1fr;
     gap: 2px;
+    position: relative;
+    max-width: 95vw;
   }
 
   .article-row__top--link:hover{
@@ -349,6 +356,15 @@ input:checked + .slider:before {
 
   .article-row__top strong {
     font: 600 22px/1.20 "meursault-variable", Georgia, serif
+  }
+
+  .article-row__authors {
+    margin-right: 24px;
+  }
+  .article-row:hover .article-row__top--button-panel {
+    display: initial;
+    position: absolute;
+    right: 12px;
   }
   
 }
@@ -700,35 +716,6 @@ input:checked + .slider:before {
   margin: 0px;
 }
 
-.grouping {
-  display: flex;
-  align-items: center;
-  height: 80vh;
-}
-
-.sidebar-resize-handle {
-    width: 6px;
-    margin: 2px;
-    height: 40vh;
-    background-color: #dddddd;
-    border-radius: 3px;
-    cursor: col-resize;
-}
-
-.sidebar-resize-handle:hover {
-  background-color: hsl(192, 50%, 85%);
-}
-
-.content-sidebar--overtop {
-  // position: fixed;
-  top: 0;
-  right: 0;
-  z-index: 50;
-}
-
-.panel {
-  // background-color: #ccc;
-}
 
 .tab-content {
   overflow: scroll;
@@ -1043,18 +1030,43 @@ h5 + .edit-field--deadlines {
 }
 
 .metadata-editor {
-    z-index: 10;
-    height: 99vh;
-    margin: 4px;
+  margin-left: auto;
+    z-index: 100;
+    height: 100%;
     overflow-y:hidden;
     overflow-x: hidden;
     padding: 16px;
-    box-sizing: border-box;
-    background: #eeeeee;
-    max-width: 100%;
-    border-radius: 8px;
-    // display: grid;
-    // justify-content: center;
+    // background: #eeeeee;
+    border-left: 2px solid #bbbbbb;
+    background-color: rgb(249, 250, 252);
+    width: 100%;
+}
+
+@media (max-width: 875px) {
+  .metadata-editor:not(.metadata-editor__active) {
+    display: none;
+  }
+
+  .edit-content {
+    padding-bottom: 48px;
+  }
+
+  .metadata-editor__active {
+    height: 95vh;
+    display: initial;
+    position: absolute;
+    bottom: 0;
+  }
+
+
+  .content-tracker {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar-button {
+    display: initial;
+  }
+  
 }
 
 #metadata-options {

@@ -254,8 +254,8 @@ function SidebarViewsSelector({selectedPage, updatePage, createPage, activeSideb
   );
 }
 
-export default function StorySidebar({selectedPage, updatePage, createPage, activeSidebar, setActiveSidebar}) {
-  return <div className="metadata-editor">
+export default function StorySidebar({selectedPage, updatePage, createPage, activeSidebar, setActiveSidebar, isShowingMetadata}) {
+  return <div className={`metadata-editor ${isShowingMetadata ? 'metadata-editor__active' : ''}`}>
       <SidebarViewsSelector
         selectedPage={selectedPage}
         updatePage={updatePage}
