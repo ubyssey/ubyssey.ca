@@ -281,6 +281,24 @@ input:checked + .slider:before {
   font-family: "articulat-cf", inherit;
 }
 
+.article-list.newsletter-list h2 {
+  font: 600 32px/1.4 "meursault-variable", Georgia, serif;
+  padding-left: 6px;
+  display: flex;
+  align-items: center;
+}
+
+.article-list.newsletter-list h2::after {
+  margin-top: 8px;
+  margin-left: 6px;
+  margin-right: 8px;
+  display: inline-block;
+  flex: 1;
+  height: 0px;
+  border-bottom: 2px solid #d1d1d1;
+  content: "";
+}
+
 .article-row {
   display: grid;
   gap: 16px;
@@ -304,6 +322,21 @@ input:checked + .slider:before {
 .article-row--copy {
   grid-template-areas: "top authors-copy authors-backfield section beat status-advancement";
   grid-template-columns: 1.5fr 1.25fr 1.25fr .5fr 1.25fr 1fr;
+}
+
+.article-row--newsletter {
+  grid-template-columns: 1.5fr 1.25fr 1.25fr .5fr;
+  grid-template-areas: "top authors section status-advancement";
+  min-height: inherit;
+  max-width: 1000px;
+}
+
+.article-row--newsletter__homepage {
+  background-color: hsl(220, 33%, 96%);
+}
+
+.article-row--newsletter__homepage:hover {
+  background-color: hsl(220, 33%, 92%) !important;
 }
 
 .article-row.article-status_6  {
@@ -427,8 +460,16 @@ input:checked + .slider:before {
       ;
   }
 
-  .article-row__deadline {
+   .article-row--newsletter {
+    gap: 6px;
+    grid-template-columns: 4fr 1fr;
+    grid-template-areas: 
+      "top status-advancement"
+      "section section"
+      "authors authors"
+      ;
   }
+
 
   .deadline-cell--container {
     width: fit-content;

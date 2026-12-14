@@ -29,7 +29,7 @@ function ArticleRow({page, updatePage}) {
 
     let hasStoryType = storyTypeLabel(page["story_form"]) != "[No label provided]";
 
-    return <article class={`article-row article-row--copy article-status_${page.article_status}`}>
+    return <article className={`article-row article-row--copy article-status_${page.article_status}`}>
             <div className="article-row--copy__item article-row__top">
                 <strong>
               <a className="slug-link" href={articleUrl.replace("1918", page.pk)}>

@@ -16,25 +16,24 @@ import { Tooltip } from 'react-tooltip';
 
 
 function ArticleRow({page, updatePage, scheduled = false, scheduledPublish}) {
-    let selectedClass = "";
 
-    return <><tr key={page.pk} className={selectedClass}>
-            <td className="slug-cell" data-tooltip-id={`headline-copy-${page.pk}`}>
-              {page["title"]}
-              </td>
-            <td className="authors-cell cell-interactible-ignore-children" onClick={() => copyToClipboard(authorString(page.article_authors), "Authors")}><AuthorsSelect 
+    return <><article key={page.pk} className={`article-row article-row--newsletter ${scheduled && "article-row--newsletter__homepage"} article-status_${page.article_status} `}>
+            <div className="article-row--newsletter__item article-row__top" data-tooltip-id={`headline-copy-${page.pk}`}>
+              <strong>{page["title"]}</strong>
+              </div>
+            <div className="article-row--newsletter__item article-row__authors cell-interactible-ignore-children" onClick={() => copyToClipboard(authorString(page.article_authors), "Authors")}><AuthorsSelect 
               disabled = {true}
               currentAuthors={page.article_authors} 
               handleUpdateAuthors={() => {}}
               authorType={"author"}
               isPublished={page.live}
               />
-            </td>
-            <td className="section-cell cell-interactible-ignore-children" data-tooltip-id={`section-copy-${page.pk}`} onClick={() => copyToClipboard(sectionBeatString(page), "Section | Beat")}>
+            </div>
+            <div className="article-row--newsletter__item article-row__section cell-interactible-ignore-children" data-tooltip-id={`section-copy-${page.pk}`} onClick={() => copyToClipboard(sectionBeatString(page), "Section | Beat")}>
               <SectionSelect section={page.current_section} updateSection={() => {}} styleType={"edit-field"} disabled={true}/>
-              </td>
-            <td className><StatusAdvancement page={page} scheduled={scheduled} scheduledPublish={scheduledPublish}/></td>
-    </tr>
+              </div>
+            <div className="article-row--newsletter__item article-row__status-advancement"><StatusAdvancement page={page} scheduled={scheduled} scheduledPublish={scheduledPublish}/></div>
+    </article>
               <Tooltip
                   id={`headline-copy-${page.pk}`}
                   place={'right'}
@@ -217,41 +216,41 @@ function authorString(currentAuthors) {
     return authorNames.slice(0, -1).join(', ') + ' & ' + authorNames[authorNames.length - 1];
   }
 
-  return "Quyen"
+  return "No author"
 }
 
 function StatusAdvancement({page, updateStatus, scheduled = false, scheduledPublish}) {
   if (page.live) {
 
-    if (scheduled) {
-      return <div className="status-advancement--label-container">
-        <div className="status-advancement--label status-advancement--label-published status-advancement--label-homepage"> Published | Home </div>
-        <div onClick={() => updateStatus(STATUSES[4])} className='status-advancement--button status-advancement--label-published status-advancement--label-homepage'>
-          {scheduledPublish ? 
-            humanizeDate(scheduledPublish, true) : "Not Scheduled"}
-        </div>
-      </div>
-    }
+    // if (scheduled) {
+    //   return <div className="status-advancement--label-container">
+    //     <div className="status-advancement--label status-advancement--label-published status-advancement--label-homepage"> Published | Home </div>
+    //     <div onClick={() => updateStatus(STATUSES[4])} className='status-advancement--button status-advancement--label-published status-advancement--label-homepage'>
+    //       {scheduledPublish ? 
+    //         humanizeDate(scheduledPublish, true) : "Not Scheduled"}
+    //     </div>
+    //   </div>
+    // }
 
-    return <div className="status-advancement--label-container">
-    <div className="status-advancement--label status-advancement--label-published"> 
-      Published
+    return <div className={`status-advancement--label-container`}>
+    <div className="status-advancement--label status-advancement--label-published {}"> 
+      {page.last_published_at != null? humanizeDate(new Date(page["last_published_at"]), true) : "Published"}
      </div>
-    <div onClick={() => updateStatus(STATUSES[4])} className='status-advancement--button status-advancement--label-published'>
-    {humanizeDate(new Date(page["last_published_at"]), true)}
+     <div className='status-advancement--button status-advancement--label-published'>
+        {page.last_published_at != null? humanizeDate(new Date(page["last_published_at"]), true) : "Published"}
     </div>
     </div>
   }
 
-  if (scheduled) {
-      return <div className="status-advancement--label-container">
-        <div className="status-advancement--label status-advancement--label-published status-advancement--label-homepage"> Ready | Home </div>
-        <div onClick={() => copyToClipboard("hello there", "Clicked!")} className='status-advancement--button status-advancement--label-published status-advancement--label-homepage'>
-          {scheduledPublish ? 
-            humanizeDate(scheduledPublish, true) : "Not Scheduled"}
-        </div>
-      </div>
-    }
+  // if (scheduled) {
+  //     return <div className="status-advancement--label-container">
+  //       <div className="status-advancement--label status-advancement--label-published status-advancement--label-homepage"> Ready | Home </div>
+  //       <div onClick={() => copyToClipboard("hello there", "Clicked!")} className='status-advancement--button status-advancement--label-published status-advancement--label-homepage'>
+  //         {scheduledPublish ? 
+  //           humanizeDate(scheduledPublish, true) : "Not Scheduled"}
+  //       </div>
+  //     </div>
+  //   }
 
   return <div className="status-advancement--label-container">
     <div className="status-advancement--label status-advancement--label-ready"> Ready </div>
@@ -296,41 +295,47 @@ async function copyToClipboard(text, title) {
 
 function ArticleList({allPages, updatePage, currentlyCurated, scheduledPublish}) {
 
-  const rows = []
+  const curatedRows = []
+  const readyRows = []
+  const publishedRows = []
 
   for (const id of currentlyCurated) {
     if (allPages.get(id))
-      rows.push(
+      curatedRows.push(
         ArticleRow({updatePage: updatePage, page: allPages.get(id), scheduled: true, scheduledPublish: scheduledPublish})
       )
   }
   
   for (const [id, page] of allPages) {
     if (currentlyCurated.includes(id)) continue;
-
-    rows.push(
-      ArticleRow({updatePage: updatePage, page: page, scheduled: false, scheduledPublish: scheduledPublish})
-    )
+    if (page.article_status == 5) {
+      readyRows.push(
+        ArticleRow({updatePage: updatePage, page: page, scheduled: false, scheduledPublish: scheduledPublish})
+      )
+    }
+    else {
+      publishedRows.push(
+        ArticleRow({updatePage: updatePage, page: page, scheduled: false, scheduledPublish: scheduledPublish})
+      )
+    }
   }
 
-  if (rows.length == 0) return <div class="article-list"><Skeleton className={"article-list--skeleton"} height="1.5lh" width="82em"/><Skeleton className={"article-list--skeleton"} height="3lh" width="82em" count={10}/></div>
+  if (curatedRows.length + readyRows.length + publishedRows.length == 0) return <div class="article-list"><Skeleton className={"article-list--skeleton"} height="1.5lh" width="82em"/><Skeleton className={"article-list--skeleton"} height="3lh" width="82em" count={10}/></div>
 
   return (
-    <div class="article-list">
-    <Table striped bordered hover>
-       <thead>
-            <tr class="table-header">
-                <th class="slug-header">Headline</th>
-                <th class="byline-header byline-header--copy">Author</th>
-                <th class="section-header">Section</th>
-                <th class="status-header">Status</th>
-            </tr>
-        </thead>
-        <tbody>
-          {rows}
-        </tbody>
+    <div class="article-list newsletter-list">
+      {
+        curatedRows.length > 0 && 
+          <><h2>Homepage — {scheduledPublish ? 
+            humanizeDate(scheduledPublish, true) : "Not Scheduled"}</h2>
+          {curatedRows}
+          </>
+      }
       
-    </Table>
+      <h2>Ready</h2>
+      {readyRows}
+      <h2>Published</h2> 
+      {publishedRows}
     </div>
   )
 }
@@ -441,6 +446,7 @@ export default function StoryTable({updatePage, clearPages, allPages, addPages})
   useEffect(() => {
     fetch(scheduledStoriesUrl).then((response) => response.json().then((json) => {
         setCurrentlyCurated(json["curated"])
+        console.log(json)
         if (json["homepageSchedule"] != null) setScheduledPublish(new Date(json["homepageSchedule"]))
     }));
   }, [])
