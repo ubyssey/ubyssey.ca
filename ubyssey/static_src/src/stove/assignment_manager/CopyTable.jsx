@@ -29,40 +29,40 @@ function ArticleRow({page, updatePage}) {
 
     let hasStoryType = storyTypeLabel(page["story_form"]) != "[No label provided]";
 
-    return <tr key={page.pk} className={selectedClass}>
-            <td className="slug-cell">
-                <span class="slug-link--container">
+    return <article class={`article-row article-row--copy article-status_${page.article_status}`}>
+            <div className="article-row--copy__item article-row__top">
+                <strong>
               <a className="slug-link" href={articleUrl.replace("1918", page.pk)}>
               {page["title"]}
               </a>
-              </span> 
-              <div className="slug-cell--button-panel">
+              </strong> 
+              <div className="article-row__top--button-panel">
               <LinkOpenButton url={page.assignment_folder} className={"slug-cell--hyperlink-open"} iconSize={"18px"}/>
               </div>
               <div className={`slug-cell--story-type ${hasStoryType ? "slug-cell--story-type-active" : "slug-cell--story-type-empty"}`}>{hasStoryType ? storyTypeLabel(page["story_form"]) : ""}</div>
-              </td>
-            <td className="authors-cell"><AuthorsSelect 
+            </div>
+            <div className="article-row--copy__item article-row__authors-copy"><AuthorsSelect 
               disabled = {page.live}
               currentAuthors={page.article_authors} 
               handleUpdateAuthors={(newAuthorList) => updateAuthors(page, newAuthorList, "copy_editor", updatePage)}
               authorType={"copy_editor"}
               isPublished={page.live}
               />
-            </td>
-            <td className="authors-cell"><AuthorsSelect 
+            </div>
+            <div className="article-row--copy__item article-row__authors-backfield"><AuthorsSelect 
               disabled = {true}
               currentAuthors={page.article_authors} 
               handleUpdateAuthors={(newAuthorList) => updateAuthors(page, newAuthorList, "backfield_editor", updatePage)}
               authorType={"backfield_editor"}
               isPublished={page.live}
               />
-            </td>
-            <td className="section-cell"><SectionSelect section={page.current_section} updateSection={(newSection) => updateSection(page, newSection, updatePage)} styleType={"edit-field"} disabled={true}/></td>
-            <td className="beat-cell"><BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={true}/></td>
-            <td>
+            </div>
+            <div className="article-row--copy__item article-row__section"><SectionSelect section={page.current_section} updateSection={(newSection) => updateSection(page, newSection, updatePage)} styleType={"edit-field"} disabled={true}/></div>
+            <div className="article-row--copy__item article-row__beat"><BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={true}/></div>
+            <div className="article-row--copy__item article-row__status-advancement">
               <StatusAdvancement page={page} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} />
-            </td>
-    </tr>
+            </div>
+    </article>
 }
 
 function StatusAdvancement({page, updateStatus}) {
@@ -102,22 +102,7 @@ function ArticleList({allPages, updatePage}) {
 
   return (
     <div class="article-list">
-    <Table striped bordered hover>
-       <thead>
-            <tr class="table-header">
-                <th class="slug-header">Headline</th>
-                <th class="byline-header byline-header--copy">Copy Editor</th>
-                <th class="byline-header byline-header--backfield">Backfield Editor</th>
-                <th class="section-header">Section</th>
-                <th class="beat-header">Beat</th>
-                <th class="status-header">Manage Status</th>
-            </tr>
-        </thead>
-        <tbody>
-          {rows}
-        </tbody>
-      
-    </Table>
+      {rows}
     </div>
   )
 }

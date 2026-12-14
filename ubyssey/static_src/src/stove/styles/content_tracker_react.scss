@@ -14,7 +14,11 @@
 .content-tracker {
   display: grid;
   gap: 8px;
+}
+
+.content-tracker.story-tracker {
   grid-template-columns: 3fr minmax(375px, 1fr);
+
 }
 
 table, th, td {
@@ -289,11 +293,17 @@ input:checked + .slider:before {
   border-left: 6px solid var(--ubyssey-blue);
   box-shadow:0 2px 9px rgba(23,33,54,.04);
   grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
+  min-height: 95px;
 }
 
 .article-row--story {
   grid-template-areas: "top authors deadline beat status";
   grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
+}
+
+.article-row--copy {
+  grid-template-areas: "top authors-copy authors-backfield section beat status-advancement";
+  grid-template-columns: 1.5fr 1.25fr 1.25fr .5fr 1.25fr 1fr;
 }
 
 .article-row.article-status_6  {
@@ -328,6 +338,22 @@ input:checked + .slider:before {
 
 .article-row__top {
   grid-area: top;
+}
+
+.article-row__authors-copy {
+  grid-area: authors-copy;
+}
+
+.article-row__authors-backfield {
+  grid-area: authors-backfield;
+}
+
+.article-row__section {
+  grid-area: section;
+}
+
+.article-row__status-advancement {
+  grid-area: status-advancement;
 }
 
 .article-row__top--link {
@@ -388,6 +414,17 @@ input:checked + .slider:before {
       "beat deadline deadline ."
       "authors authors authors authors"
     ;
+  }
+
+  .article-row--copy {
+    gap: 6px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 
+      "top top"
+      "section beat"
+      "authors-copy authors-backfield"
+      "status-advancement status-advancement"
+      ;
   }
 
   .article-row__deadline {
@@ -681,6 +718,7 @@ input:checked + .slider:before {
 .status-advancement--container {
   display: flex;
   flex-direction: row;
+  justify-content: center;
 }
 
 .status-advancement--label-container {
@@ -1153,9 +1191,10 @@ h5 + .edit-field--deadlines {
   }
 
 
-  .content-tracker {
+  .content-tracker.story-tracker {
     grid-template-columns: 1fr;
   }
+
 
   .sidebar-button {
     display: initial;

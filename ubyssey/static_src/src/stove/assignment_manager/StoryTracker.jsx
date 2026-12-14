@@ -106,7 +106,7 @@ function StoriesTracker() {
 
 
   return (
-      <div className="content-tracker">
+      <div className="content-tracker story-tracker">
         <NavigationSidebar/>
         <div className="panel main-content-panel" 
             >
