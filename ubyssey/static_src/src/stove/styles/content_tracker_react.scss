@@ -890,6 +890,18 @@ input:checked + .slider:before {
   background-color: var(--hover-color);;
 }
 
+.edit-content__button {
+  margin-top: 16px;
+  padding: 6px;
+  border-radius: 8px;
+  border: none;
+  box-shadow: none;
+  background-color: var(--ubyssey-blue);
+  font-weight: bold;
+  color: white;
+  font-size: 18px;
+}
+
 .edit-field--sidebyside {
   display: grid;
   grid-template-columns: clamp(80px, 20%, 120px) auto;

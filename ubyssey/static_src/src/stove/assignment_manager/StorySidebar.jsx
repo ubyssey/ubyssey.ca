@@ -145,7 +145,7 @@ function CreateSidebar({createPage}) {
         updateNewPage(e)
       }} isLocalOnly={true}/>
     </div>
-    <button onClick={handlePageCreation}>Create</button>
+    <button className="edit-content__button" onClick={handlePageCreation}>Create</button>
   </div>
 }
 
