@@ -42,8 +42,8 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
       }
     }
 
-    return <article class={`article-row article-status_${page.article_status} ${page.pk == selectedArticleId ? 'article-row__selected' : ''}`}>
-      <div class="article-row__top">
+    return <article class={`article-row article-row--story article-status_${page.article_status} ${page.pk == selectedArticleId ? 'article-row__selected' : ''}`}>
+      <div class="article-row--story__item article-row__top">
         <div className="article-row__top--button-panel">
                 { !lockedStatus ? <>
                   <button className="slug-cell--edit-button" onClick={() => setSidebar(SIDEBAR_TYPES.EDIT)}><PencilOutline
@@ -75,7 +75,7 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
               </a>
               </strong>
       </div>
-      <div class="article-row__authors">
+      <div class="article-row--story__item article-row__authors">
         <AuthorsSelect 
               disabled = {page.live || lockedStatus}
               currentAuthors={page.article_authors} 
@@ -84,7 +84,7 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
               isPublished={page.live}
               />
       </div>
-      <div class="article-row__deadline">
+      <div class="article-row--story__item article-row__deadline">
        <div className="deadline-cell--container">
               <DateInput className='deadline-cell--date-input' date={earliestIncompleteDeadline.date} handleUpdateDate={(newDate) => updateDeadline(page, {date: newDate, description: earliestIncompleteDeadline.description, completed: false}, updatePage)} disabled={page.live || lockedStatus}/> 
                  <div className='deadline-cell--extended-indicator' data-tooltip-id={`deadline-additional-${page.pk}`}>{getDeadlineIcon(earliestIncompleteDeadline)}</div>
@@ -112,10 +112,10 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
                   : "Add a deadline for when this story's draft should be submitted" }
               </Tooltip>
       </div>
-      <div class="article-row__beat">
+      <div class="article-row--story__item article-row__beat">
         <BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/>
       </div>
-      <div class="article-row__status">
+      <div class="article-row--story__item article-row__status">
         <ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/>
       </div>
 

@@ -280,7 +280,6 @@ input:checked + .slider:before {
 .article-row {
   display: grid;
   gap: 16px;
-  grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
   padding: 12px;
   padding-top: 14px;
   margin-bottom: 16px;
@@ -289,6 +288,12 @@ input:checked + .slider:before {
   border:1px solid #d9dee8;
   border-left: 6px solid var(--ubyssey-blue);
   box-shadow:0 2px 9px rgba(23,33,54,.04);
+  grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
+}
+
+.article-row--story {
+  grid-template-areas: "top authors deadline beat status";
+  grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
 }
 
 .article-row.article-status_6  {
@@ -321,6 +326,10 @@ input:checked + .slider:before {
   font: 600 17px/1.15 "meursault-variable", Georgia, serif
 }
 
+.article-row__top {
+  grid-area: top;
+}
+
 .article-row__top--link {
   display: inline-block;
   width: calc(100% - 25px);
@@ -348,8 +357,20 @@ input:checked + .slider:before {
   display: initial;
 }
 
+.article-row__authors {
+  grid-area: authors;
+}
+
 .article-row__deadline {
-  padding-right: 8px;
+  grid-area: deadline;
+}
+
+.article-row__beat {
+  grid-area: beat;
+}
+
+.article-row__status {
+  grid-area: status;
 }
 
 @media (max-width: 1175px) {
@@ -358,6 +379,25 @@ input:checked + .slider:before {
     gap: 2px;
     position: relative;
     max-width: 95vw;
+  }
+
+  .article-row--story {
+    grid-template-columns: 2.5fr 2.5fr 1fr 30px;
+    grid-template-areas: 
+      "top top status ."
+      "beat deadline deadline ."
+      "authors authors authors authors"
+    ;
+  }
+
+  .article-row__deadline {
+  }
+
+  .deadline-cell--container {
+    width: fit-content;
+    margin-left: auto;
+    margin-right: 0px;
+    padding-right: 0px;
   }
 
   .article-row__top--link:hover{
@@ -375,6 +415,11 @@ input:checked + .slider:before {
     display: initial;
     position: absolute;
     right: 12px;
+  }
+
+  .article-row__status {
+    display: flex;
+    justify-content: flex-end;
   }
   
 }
@@ -503,6 +548,11 @@ input:checked + .slider:before {
 .deadline-cell--date-input {
   width: calc(100% - 25px);
   max-width: 15em;
+}
+
+.deadline-cell--date-input input {
+  text-align: right;
+  padding-right: 4px;
 }
 
 .deadline-cell--extended-indicator {
