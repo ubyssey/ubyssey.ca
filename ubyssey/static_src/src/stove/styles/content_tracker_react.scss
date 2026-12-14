@@ -42,12 +42,17 @@ table, th, td {
 .sidebar-button {
   display: none;
   position: fixed;
-  width: 35px;
-  height: 35px;
-  top: 10;
-  right: 10;
-  border: none;
+  width: 45px;
+  height: 45px;
+  bottom: 25;
+  right: 25;
   z-index: 100;
+  background-color: #ecf2f7;
+  color: var(--ubyssey-blue);
+  font: 700 20px/1.4 "articulat-cf",sans-serif;
+  box-shadow:0 2px 9px rgba(23,33,54,.2);
+  border: 2px solid #263a7b88;
+  border-radius: 4px;
 }
 
 
@@ -731,6 +736,7 @@ input:checked + .slider:before {
   font: 600 20px/1.34 "meursault-variable",Georgia,sans-serif !important;
 }
 .edit-content h5 {
+  padding-top: 4px;
   font: 550 18px/1.34 "meursault-variable",Georgia,sans-serif !important;
 }
 
@@ -926,10 +932,12 @@ h5 + .edit-field--deadlines {
 
 .edit-field--richtext-editor {
   position: relative;
+  box-shadow:0 2px 9px rgba(23,33,54,.16);
+
 }
 
 .edit-field--richtext-help {
-  display: flex;
+  display: none;
   background-color: #f3f3f3;
   font-weight: bold;
   height: 1.3lh;
@@ -941,6 +949,10 @@ h5 + .edit-field--deadlines {
   position: absolute;
   bottom: 4px;
   right: 4px;
+}
+
+.edit-field--richtext-editor:hover > .edit-field--richtext-help, .edit-field--richtext-editor:active > .edit-field--richtext-help {
+  display: flex;
 }
 
 .edit-field--plaintext {
