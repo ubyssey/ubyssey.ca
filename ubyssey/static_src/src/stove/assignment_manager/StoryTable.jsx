@@ -24,18 +24,12 @@ import ArticleStatus from "./ArticleStatus.jsx";
 import statuses from './statuses.json'
 import {SIDEBAR_TYPES} from "./StorySidebar.jsx";
 import { Tooltip } from "react-tooltip";
+import LabelledToggle from "./components/LabelledToggle.jsx";
+import SingleSelectDropdown from "./components/SingleSelectDropdown.jsx";
 
 function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar}) {
 
     const lockedStatus = page.limited_access && (!userGroups.includes("Senior Masthead") && !authorListContainsUser(page.article_authors, currentUser))
-
-    let selectedClass = "";
-
-    if (page.pk === selectedArticleId) {
-      selectedClass="row-selected";
-    }
-
-    let hasStoryType = storyTypeLabel(page["story_form"]) != "[No label provided]";
 
     function setSidebar(mode) {
       setSelectedArticleId(page.pk)
@@ -50,13 +44,9 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
       }
     }
 
-
-    return <tr key={page.pk} className={selectedClass}>
-            <td className="slug-cell">
-              <a className={`slug-link slug-link--container ${lockedStatus && 'slug-link--container-disabled'}`} target="_blank" href={ lockedStatus || `${articleUrl.replace("1918", page.pk)}`}>
-              {page["title"]}
-              </a>
-              <div className="slug-cell--button-panel">
+    return <article class={`article-row article-row--story article-status_${page.article_status} ${page.pk == selectedArticleId ? 'article-row__selected' : ''}`}>
+      <div class="article-row--story__item article-row__top">
+        <div className="article-row__top--button-panel">
                 { !lockedStatus ? <>
                   <button className="slug-cell--edit-button" onClick={() => setSidebar(SIDEBAR_TYPES.EDIT)}><PencilOutline
                     color={'#00000'} 
@@ -81,18 +71,23 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
                     color={"#dc4f3e"}/>
                 }
               </div>
-              <div className={`slug-cell--story-type ${hasStoryType ? "slug-cell--story-type-active" : "slug-cell--story-type-empty"}`}>{hasStoryType ? storyTypeLabel(page["story_form"]) : ""}</div>
-              </td>
-            <td className="authors-cell"><AuthorsSelect 
+              
+        <strong><a className={`article-row__top--link ${lockedStatus && 'article-row__top--link-disabled'}`} target="_blank" href={ lockedStatus || `${articleUrl.replace("1918", page.pk)}`}>
+              {page["title"]}
+              </a>
+              </strong>
+      </div>
+      <div class="article-row--story__item article-row__authors">
+        <AuthorsSelect 
               disabled = {page.live || lockedStatus}
               currentAuthors={page.article_authors} 
               handleUpdateAuthors={(newAuthorList) => updateAuthors(page, newAuthorList, statuses[page.article_status].role, updatePage)}
               authorType={statuses[page.article_status].role}
               isPublished={page.live}
               />
-            </td>
-            <td className={`deadline-cell`}>
-              <div className="deadline-cell--container">
+      </div>
+      <div class="article-row--story__item article-row__deadline">
+       <div className="deadline-cell--container">
               <DateInput className='deadline-cell--date-input' date={earliestIncompleteDeadline.date} handleUpdateDate={(newDate) => updateDeadline(page, {date: newDate, description: earliestIncompleteDeadline.description, completed: false}, updatePage)} disabled={page.live || lockedStatus}/> 
                  <div className='deadline-cell--extended-indicator' data-tooltip-id={`deadline-additional-${page.pk}`}>{getDeadlineIcon(earliestIncompleteDeadline)}</div>
               </div>
@@ -118,19 +113,15 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
                   
                   : "Add a deadline for when this story's draft should be submitted" }
               </Tooltip>
-              
-            </td>
-              
-            <td><BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/></td>
-            <td><ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/></td>
-            <td className="visuals-cell">
-              <ImageOutline color={'#000000'} height="1.5em" width="1.5em" /> 
-              <BrushOutline color={'#000000'} height="1.5em" width="1.5em" />
-              <VideocamOutline color={'#000000'} height="1.5em" width="1.5em" /></td> {/*#257e4d*/}
-            <td className="media-cell">
-              <PrintOutline color={'#000000'} height="1.5em" width="1.5em" />
-              <HeadsetOutline color={'#000000'} height="1.5em" width="1.5em" /></td> {/*#faa33a*/}
-    </tr>
+      </div>
+      <div class="article-row--story__item article-row__beat">
+        <BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/>
+      </div>
+      <div class="article-row--story__item article-row__status">
+        <ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/>
+      </div>
+
+    </article>
 }
 
 
@@ -145,27 +136,11 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
     )
   }
 
-  if (rows.length == 0) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="1.5lh" width="82em"/><Skeleton className={"article-list--skeleton"} height="3lh" width="82em" count={10}/></div>
+  if (rows.length == 0) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="4.5lh" width="100%" count={10}/></div>
 
   return (
     <div className="article-list">
-    <Table striped bordered hover>
-       <thead>
-            <tr className="table-header">
-                <th className="slug-header">Slug</th>
-                <th className="byline-header">Assigned To</th>
-                <th className="deadline-header">Deadline</th>
-                <th className="beat-header">Beat</th>
-                <th className="status-header">Status</th>
-                <th className="visuals-header">Visuals</th>
-                <th className="media-header">Media</th>
-            </tr>
-        </thead>
-        <tbody>
-          {rows}
-        </tbody>
-      
-    </Table>
+      {rows}
     </div>
   )
 }
@@ -253,69 +228,55 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, isOnlyUserFilter, 
 
   
   return (
-    <Button
-      variant="secondary"
+    <button
+      className="stove-button"
       disabled={isLoading || allPagesLoaded}
       onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
     >
       {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
-    </Button>
+    </button>
   );
 }
 
 function QueryFilterPanel({isOnlyUserFilter, setOnlyUserFilter, isIncludingPublished, setIsIncludingPublished, isLoading, ordering, setOrdering}) {
 
   const orderingRadio = [
-    {name: 'Last modified', value: ORDER.LAST_MODIFIED},
-    {name: 'Nearest deadline', value: ORDER.NEXT_DEADLINE}
+    {label: 'Last modified', value: ORDER.LAST_MODIFIED},
+    {label: 'Nearest deadline', value: ORDER.NEXT_DEADLINE}
   ]
 
 
-  return <div className="query-panel">
-    <div className="query-toggle query-item">
-      <span className="query-label">Assigned to me </span>
-      <Switch 
-      checked={isOnlyUserFilter}
-      onChange={setOnlyUserFilter}
-      height={21}
-      width={42}
-      checkedIcon={null}
-      uncheckedIcon={null}
-      disabled={isLoading}
-      />
-    </div>
-    <div className="query-toggle query-item">
-      <span className="query-label">Include published</span> 
-      <Switch 
-      checked={isIncludingPublished}
-      onChange={setIsIncludingPublished}
-      height={21}
-      width={42}
-      checkedIcon={null}
-      uncheckedIcon={null}
-      disabled={isLoading}
-      />
-    </div>
-    <div className="query-item">
-      <ButtonGroup>
-        {orderingRadio.map((orderingOption, idx) => (
-          <ToggleButton
-            key={idx}
-            id={`radio-${idx}`}
-            type="radio"
-            variant="outline-secondary"
-            name="radio"
-            value={orderingOption.value}
-            checked={ordering == orderingOption.value}
-            onChange={(e) => setOrdering(e.currentTarget.value)}
-            disabled={isLoading}
-          >
-            {orderingOption.name}
-          </ToggleButton>
-        ))}
-      </ButtonGroup>
-    </div>
+  console.log(ordering)
+  return <>
+      <div className="query-panel">
+        <h4>FILTERING</h4>
+
+        <div className="query-grouping">
+        <LabelledToggle
+          label={"Assigned to me"}
+          state={isOnlyUserFilter}
+          setState={setOnlyUserFilter}
+          disabled={isLoading}
+        />
+        <LabelledToggle
+          label={"Include published"}
+          state={isIncludingPublished}
+          setState={setIsIncludingPublished}
+          disabled={isLoading}
+        />
+        </div>
+        <h4>SORTING</h4>
+        <div className="query-grouping">
+        <SingleSelectDropdown 
+          options={orderingRadio}
+          defaultState={orderingRadio[0]}
+          state={ordering.label}
+          setState={(event) => setOrdering(event.value)}
+          disabled={isLoading}
+        />
+        </div>
   </div>
+  </>
 }
 
 const ORDER = {

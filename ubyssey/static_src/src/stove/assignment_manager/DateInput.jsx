@@ -9,9 +9,9 @@ export default function DateInput ({date, handleUpdateDate, disabled, className}
     } }
     showTimeSelect
     timeFormat="h:mm aa"
-    timeIntervals={30}
+    timeIntervals={60}
     timeCaption="time"
-    dateFormat="MMMM d, h:mm aa"
+    dateFormat="MMM d, h a"
     placeholderText="Add deadline"
   /></div>;
 };

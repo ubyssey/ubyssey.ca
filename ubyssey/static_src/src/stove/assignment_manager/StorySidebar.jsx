@@ -145,7 +145,7 @@ function CreateSidebar({createPage}) {
         updateNewPage(e)
       }} isLocalOnly={true}/>
     </div>
-    <button onClick={handlePageCreation}>Create</button>
+    <button className="edit-content__button stove-button" onClick={handlePageCreation}>Create</button>
   </div>
 }
 
@@ -235,8 +235,7 @@ function SidebarViewsSelector({selectedPage, updatePage, createPage, activeSideb
         }
       }}
       transition={false}
-      id="noanim-tab-example"
-      className="mb-3"
+      className="metadata-editor--tabs"
     >
       <Tab eventKey={SIDEBAR_TYPES.CREATE} title="Create">
         <CreateSidebar 
@@ -254,8 +253,8 @@ function SidebarViewsSelector({selectedPage, updatePage, createPage, activeSideb
   );
 }
 
-export default function StorySidebar({selectedPage, updatePage, createPage, activeSidebar, setActiveSidebar}) {
-  return <div className="metadata-editor">
+export default function StorySidebar({selectedPage, updatePage, createPage, activeSidebar, setActiveSidebar, isShowingMetadata}) {
+  return <div className={`metadata-editor ${isShowingMetadata ? 'metadata-editor__active' : ''}`}>
       <SidebarViewsSelector
         selectedPage={selectedPage}
         updatePage={updatePage}
