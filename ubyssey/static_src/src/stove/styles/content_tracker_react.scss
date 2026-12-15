@@ -538,9 +538,15 @@ input:checked + .slider:before {
 
 .query-grouping {
   display: grid;
-  width: 90%;
+  width: 100%;
   grid-template-columns: repeat(auto-fill, min(200px));
   gap: 4px;
+}
+
+@media (max-width: 600px) {
+  .query-grouping {
+      grid-template-columns: 1fr;
+  }
 }
 
 .query-item {
@@ -783,42 +789,6 @@ input:checked + .slider:before {
 .beat-header {
   width: 15em;
   min-width: 10em;
-}
-
-@media (max-width: 1150px) {
-  .beat-header {
-    display: none;
-  }
-  .beat-cell {
-    display: none;
-  }
-}
-
-@media (max-width: 1000px) {
-  .section-header {
-    display: none;
-  }
-  .section-cell {
-    display: none;
-  }
-}
-
-@media (max-width: 900px) {
-  .media-header {
-    display: none;
-  }
-  .media-cell {
-    display: none;
-  }
-}
-
-@media (max-width: 800px) {
-  .visuals-header {
-    display: none;
-  }
-  .visuals-cell {
-    display: none;
-  }
 }
 
 .section-header {
