@@ -422,13 +422,13 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, isOnlyUserFilter, 
 
   
   return (
-    <Button
-      variant="secondary"
+    <button
+      className="stove-button"
       disabled={isLoading || allPagesLoaded}
       onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
     >
       {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
-    </Button>
+    </button>
   );
 }
 

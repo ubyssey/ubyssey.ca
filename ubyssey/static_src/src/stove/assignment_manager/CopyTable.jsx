@@ -1,26 +1,16 @@
 import { useState, useEffect } from "react";
 
-import Switch from "react-switch";
-
-import { HeadsetOutline, PrintOutline, ImageOutline, BrushOutline, VideocamOutline,PencilOutline, Eye} from 'react-ionicons'
-
-import Table from 'react-bootstrap/Table';
-import Button from 'react-bootstrap/Button';
-
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 
-import {getDeadlineDate} from "./Deadline.jsx";
-import DateInput from "./DateInput.jsx";
-import deadlineOptions from './DeadlineOptions.json'
 import {updateArticleStatus, updateAuthors, updateBeat, updateDeadline, updateSection} from "./remoteManagement.js";
 import {storyTypeLabel} from "./StoryTypeSelect.jsx";
 import BeatSelect from "./BeatSelect.jsx";
 import {LinkOpenButton} from "./LinkInput.jsx";
 import AuthorsSelect from "./AuthorSelect.jsx";
-import ArticleStatus from "./ArticleStatus.jsx";
 import STATUSES from './statuses.json'
 import SectionSelect from "./SectionSelect.jsx";
+import LabelledToggle from "./components/LabelledToggle.jsx";
 
 function ArticleRow({page, updatePage}) {
 
@@ -189,30 +179,28 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, isOnlyUserFilter, 
 
   
   return (
-    <Button
-      variant="secondary"
+    <button
+      className="stove-button"
       disabled={isLoading || allPagesLoaded}
       onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
     >
       {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
-    </Button>
+    </button>
   );
 }
 
 function QueryFilterPanel({isOnlyUserFilter, setOnlyUserFilter, isLoading}) {
   return <div className="query-panel">
-    <div className="query-toggle query-item">
-      <span className="query-label">Assigned to me </span>
-      <Switch 
-      checked={isOnlyUserFilter}
-      onChange={setOnlyUserFilter}
-      height={21}
-      width={42}
-      checkedIcon={null}
-      uncheckedIcon={null}
-      disabled={isLoading}
+        <h4>FILTERING</h4>
+
+        <div className="query-grouping">
+      <LabelledToggle
+        label={"Assigned to me"}
+        state={isOnlyUserFilter}
+        setState={setOnlyUserFilter}
+        disabled={isLoading}
       />
-    </div>
+  </div>
   </div>
 }
 

@@ -24,6 +24,8 @@ import ArticleStatus from "./ArticleStatus.jsx";
 import statuses from './statuses.json'
 import {SIDEBAR_TYPES} from "./StorySidebar.jsx";
 import { Tooltip } from "react-tooltip";
+import LabelledToggle from "./components/LabelledToggle.jsx";
+import SingleSelectDropdown from "./components/SingleSelectDropdown.jsx";
 
 function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar}) {
 
@@ -134,7 +136,7 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
     )
   }
 
-  if (rows.length == 0) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="1.5lh" width="82em"/><Skeleton className={"article-list--skeleton"} height="3lh" width="82em" count={10}/></div>
+  if (rows.length == 0) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="4.5lh" width="100%" count={10}/></div>
 
   return (
     <div className="article-list">
@@ -226,69 +228,55 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, isOnlyUserFilter, 
 
   
   return (
-    <Button
-      variant="secondary"
+    <button
+      className="stove-button"
       disabled={isLoading || allPagesLoaded}
       onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
     >
       {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
-    </Button>
+    </button>
   );
 }
 
 function QueryFilterPanel({isOnlyUserFilter, setOnlyUserFilter, isIncludingPublished, setIsIncludingPublished, isLoading, ordering, setOrdering}) {
 
   const orderingRadio = [
-    {name: 'Last modified', value: ORDER.LAST_MODIFIED},
-    {name: 'Nearest deadline', value: ORDER.NEXT_DEADLINE}
+    {label: 'Last modified', value: ORDER.LAST_MODIFIED},
+    {label: 'Nearest deadline', value: ORDER.NEXT_DEADLINE}
   ]
 
 
-  return <div className="query-panel">
-    <div className="query-toggle query-item">
-      <span className="query-label">Assigned to me </span>
-      <Switch 
-      checked={isOnlyUserFilter}
-      onChange={setOnlyUserFilter}
-      height={21}
-      width={42}
-      checkedIcon={null}
-      uncheckedIcon={null}
-      disabled={isLoading}
-      />
-    </div>
-    <div className="query-toggle query-item">
-      <span className="query-label">Include published</span> 
-      <Switch 
-      checked={isIncludingPublished}
-      onChange={setIsIncludingPublished}
-      height={21}
-      width={42}
-      checkedIcon={null}
-      uncheckedIcon={null}
-      disabled={isLoading}
-      />
-    </div>
-    <div className="query-item">
-      <ButtonGroup>
-        {orderingRadio.map((orderingOption, idx) => (
-          <ToggleButton
-            key={idx}
-            id={`radio-${idx}`}
-            type="radio"
-            variant="outline-secondary"
-            name="radio"
-            value={orderingOption.value}
-            checked={ordering == orderingOption.value}
-            onChange={(e) => setOrdering(e.currentTarget.value)}
-            disabled={isLoading}
-          >
-            {orderingOption.name}
-          </ToggleButton>
-        ))}
-      </ButtonGroup>
-    </div>
+  console.log(ordering)
+  return <>
+      <div className="query-panel">
+        <h4>FILTERING</h4>
+
+        <div className="query-grouping">
+        <LabelledToggle
+          label={"Assigned to me"}
+          state={isOnlyUserFilter}
+          setState={setOnlyUserFilter}
+          disabled={isLoading}
+        />
+        <LabelledToggle
+          label={"Include published"}
+          state={isIncludingPublished}
+          setState={setIsIncludingPublished}
+          disabled={isLoading}
+        />
+        </div>
+        <h4>SORTING</h4>
+        <div className="query-grouping">
+        <SingleSelectDropdown 
+          options={orderingRadio}
+          defaultState={orderingRadio[0]}
+          state={ordering.label}
+          setState={(event) => setOrdering(event.value)}
+          disabled={isLoading}
+        />
+        </div>
   </div>
+  </>
 }
 
 const ORDER = {
