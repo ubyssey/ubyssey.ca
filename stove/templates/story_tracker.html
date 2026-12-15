@@ -1,12 +1,13 @@
 {% load static %}
 {% load webpush_notifications %}
 
-
-{% block stylesheet %}
-<link rel="stylesheet" href="{% static 'ubyssey/css/stove/content_tracker_react.css' %}"></link>
-<link rel="stylesheet" href="https://use.typekit.net/ihx1bdj.css">
-<link rel="stylesheet" href="https://use.typekit.net/xqc5jbh.css">
-<script defer src="{% static 'ubyssey/js/stove/story_tracker.js' %}"></script>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% block stylesheet %}
+    <link rel="stylesheet" href="{% static 'ubyssey/css/stove/content_tracker_react.css' %}"></link>
+    <link rel="stylesheet" href="https://use.typekit.net/ihx1bdj.css">
+    <link rel="stylesheet" href="https://use.typekit.net/xqc5jbh.css">
+    <script defer src="{% static 'ubyssey/js/stove/story_tracker.js' %}"></script>
 
 {# Temporarily adding this here since it doesn't extend stove base #}
 <link rel="icon" href="{% static 'ubyssey/images/stove/favicon.ico' %}">
@@ -18,7 +19,8 @@
 
 {% webpush_header %}
 
-{% endblock %}
+    {% endblock %}
+</head>
 
 {% block content %}
 
