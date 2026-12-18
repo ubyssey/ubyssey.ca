@@ -31,7 +31,7 @@ django-environ==0.10.0
 requests==2.31.0
 paramiko==4.0.0
 whitenoise==6.5.0
-brotli==1.0.9
+brotli==1.2.1
 django-extensions==3.2.3
 git+https://github.com/jazzband/django-dbtemplates.git@ac740e0#egg=django-dbtemplates
 wagtail-modelchooser==4.0.1
