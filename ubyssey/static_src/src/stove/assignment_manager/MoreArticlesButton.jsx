@@ -1,0 +1,113 @@
+import { useState, useEffect } from "react";
+
+export const ORDER = {
+  LAST_MODIFIED: "last-modified",
+  NEXT_DEADLINE: "next-deadline"
+}
+
+export const QUERY_TYPE = {
+  AUTHOR: "article_author",
+  ARTICLE_STATUS: "article_status",
+  BEAT: "beat",
+  HEADLINE: "headline",
+  INCLUDE_PUBLISHED: "include_published",
+  ORDER: "order",
+}
+
+function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, setLoading}) {
+  const [currentPage, setCurrentPage] = useState(0);
+  const [allPagesLoaded, setAllPagesLoaded] = useState(false)
+
+  function loadPageJson(pk) {
+    return fetch(loadPageUrl.replace("1918", pk), {method: "GET", headers: headers, credentials: "same-origin"}).then((response) => {
+          return response.json()
+        })
+  }
+
+  function fetchNextPage() {
+      const params = new URLSearchParams();
+
+      for (const key in query) {
+        if (query[key]) params.append(key, query[key]);
+      }
+
+      console.log(query)
+
+        return fetch(loadArticlesUrl.replace("1918", currentPage + 1) + "?" + params, { method: "GET", headers: headers, credentials: "same-origin"})
+        .then(async (response) => {
+          if (response.status != 200) {
+            throw new Error(response)
+          } else {
+            setCurrentPage(currentPage + 1)
+            return response.json()
+          }})
+        .then((json) => {
+            const newPages = JSON.parse(json);
+
+            if (newPages.length === 0) {
+              setAllPagesLoaded(true)
+            } else if (pkInPages(newPages[0].pk)) {
+              setAllPagesLoaded(true)
+            } else {
+              addPages(newPages)
+            }
+            return newPages
+        }).then((pages) => {
+          let pagePromises = []
+          for (const page of pages) {
+            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
+          }
+          const chunkSize = 5;
+          const chunkPromises = [];
+          for (let i = 0; i < pagePromises.length; i += chunkSize) {
+            chunkPromises.push(
+              Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
+                let jsonPages = []
+                for (const page of pages) {
+                  jsonPages.push(JSON.parse(page))
+                }
+                addPages(jsonPages)
+              return jsonPages;
+            }));
+          }
+          return Promise.all(chunkPromises)
+        })
+        .catch((error) => console.log(error));
+    }
+
+  useEffect(() => {
+
+    if (isLoading) {
+      fetchNextPage().then(() => {
+        setLoading(false);
+      });
+    }
+  }, [isLoading]);
+
+  useEffect(() => {
+    setLoading(true)
+    setAllPagesLoaded(false)
+    setCurrentPage(0)
+    clearPages()
+  }, [query])
+
+  let headers = {content_type: "application/json"}
+
+  for (const key of Object.keys(requiredHeader)) {
+      headers[key] = requiredHeader[key]
+  }
+  const handleClick = () => setLoading(true);
+
+  
+  return (
+    <button
+      className="stove-button"
+      disabled={isLoading || allPagesLoaded}
+      onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
+    >
+      {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
+    </button>
+  );
+}
+
+export default MoreArticlesButton;

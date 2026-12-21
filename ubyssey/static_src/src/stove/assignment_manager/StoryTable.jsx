@@ -1,13 +1,8 @@
 import { useState, useEffect } from "react";
 
-import Switch from "react-switch";
+import MoreArticlesButton, {ORDER, QUERY_TYPE} from "./MoreArticlesButton.jsx";
 
 import { HeadsetOutline, PrintOutline, ImageOutline, BrushOutline, VideocamOutline,PencilOutline, Eye, LockClosed, LockOpen} from 'react-ionicons'
-
-import Table from 'react-bootstrap/Table';
-import Button from 'react-bootstrap/Button';
-import ButtonGroup from 'react-bootstrap/ButtonGroup';
-import ToggleButton from 'react-bootstrap/ToggleButton';
 
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
@@ -16,7 +11,6 @@ import Deadline, {getDeadlineIcon, getEarliestUncompletedDeadline, getDeadlineBy
 import DateInput from "./DateInput.jsx";
 import deadlineOptions from './DeadlineOptions.json'
 import {updateArticleStatus, updateAuthors, updateBeat, updateDeadline} from "./remoteManagement.js";
-import {storyTypeLabel} from "./StoryTypeSelect.jsx";
 import BeatSelect from "./BeatSelect.jsx";
 import {LinkOpenButton} from "./LinkInput.jsx";
 import AuthorsSelect, {authorListContainsUser} from "./AuthorSelect.jsx";
@@ -127,7 +121,7 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
 
 
 
-function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar}) {
+function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar, isLoading}) {
 
   const rows = []
   for (const [id, page] of allPages) { // [id, page]
@@ -136,7 +130,8 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
     )
   }
 
-  if (rows.length == 0) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="4.5lh" width="100%" count={10}/></div>
+  if (rows.length == 0 && isLoading) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="4.5lh" width="100%" count={10}/></div>
+  else if (rows.length == 0) return <div className="article-list">No articles found :(</div>
 
   return (
     <div className="article-list">
@@ -145,174 +140,131 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
   )
 }
 
-function MoreArticlesButton({addPages, clearPages, pkInPages, isOnlyUserFilter, isIncludingPublished, isLoading, setLoading, ordering}) {
-  const [currentPage, setCurrentPage] = useState(0);
-  const [allPagesLoaded, setAllPagesLoaded] = useState(false)
 
-  function loadPageJson(pk) {
-    return fetch(loadPageUrl.replace("1918", pk), {method: "GET", headers: headers, credentials: "same-origin"}).then((response) => {
-          return response.json()
-        })
-  }
 
-  function fetchNextPage() {
-      const params = new URLSearchParams();
-      params.append("order", ordering)
-      if (isOnlyUserFilter) params.append("username", currentUser);
-      if (!isIncludingPublished) params.append("include_published", "false")
-
-        return fetch(loadArticlesUrl.replace("1918", currentPage + 1) + "?" + params, { method: "GET", headers: headers, credentials: "same-origin"})
-        .then(async (response) => {
-          if (response.status != 200) {
-            throw new Error(response)
-          } else {
-            setCurrentPage(currentPage + 1)
-            return response.json()
-          }})
-        .then((json) => {
-            const newPages = JSON.parse(json);
-
-            if (newPages.length === 0) {
-              setAllPagesLoaded(true)
-            } else if (pkInPages(newPages[0].pk)) {
-              setAllPagesLoaded(true)
-            } else {
-              addPages(newPages)
-            }
-            return newPages
-        }).then((pages) => {
-          let pagePromises = []
-          for (const page of pages) {
-            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
-          }
-          const chunkSize = 5;
-          const chunkPromises = [];
-          for (let i = 0; i < pagePromises.length; i += chunkSize) {
-            chunkPromises.push(
-              Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
-                let jsonPages = []
-                for (const page of pages) {
-                  jsonPages.push(JSON.parse(page))
-                }
-                addPages(jsonPages)
-              return jsonPages;
-            }));
-          }
-          return Promise.all(chunkPromises)
-        })
-        .catch((error) => console.log(error));
-    }
-
-  useEffect(() => {
-
-    if (isLoading) {
-      fetchNextPage().then(() => {
-        setLoading(false);
-      });
-    }
-  }, [isLoading]);
-
-  useEffect(() => {
-    setLoading(true)
-    setAllPagesLoaded(false)
-    setCurrentPage(0)
-    clearPages()
-  }, [isOnlyUserFilter, isIncludingPublished, ordering])
-
-  let headers = {content_type: "application/json"}
-
-  for (const key of Object.keys(requiredHeader)) {
-      headers[key] = requiredHeader[key]
-  }
-  const handleClick = () => setLoading(true);
-
-  
-  return (
-    <button
-      className="stove-button"
-      disabled={isLoading || allPagesLoaded}
-      onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
-    >
-      {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
-    </button>
-  );
-}
-
-function QueryFilterPanel({isOnlyUserFilter, setOnlyUserFilter, isIncludingPublished, setIsIncludingPublished, isLoading, ordering, setOrdering}) {
+function QueryFilterPanel({query, setQuery, isLoading}) {
 
   const orderingRadio = [
     {label: 'Last modified', value: ORDER.LAST_MODIFIED},
     {label: 'Nearest deadline', value: ORDER.NEXT_DEADLINE}
   ]
 
+  const viewRadio = [
+    {label: 'List', value: ORDER.LAST_MODIFIED},
+    {label: 'Calendar', value: ORDER.NEXT_DEADLINE}
+  ]
 
-  console.log(ordering)
   return <>
       <div className="query-panel">
-        <h4>FILTERING</h4>
-
+        <h4>OPTIONS</h4>
         <div className="query-grouping">
-        <LabelledToggle
-          label={"Assigned to me"}
-          state={isOnlyUserFilter}
+        {/* <LabelledToggle
+          label={"."}
+          buttonText={"Assigned to me"}
+          state={query[QUERY_TYPE.AUTHOR]}
           setState={setOnlyUserFilter}
           disabled={isLoading}
-        />
+        /> */}
         <LabelledToggle
-          label={"Include published"}
-          state={isIncludingPublished}
-          setState={setIsIncludingPublished}
+          label={"."}
+          buttonText={"Include published"}
+          state={query[QUERY_TYPE.INCLUDE_PUBLISHED]=="true"}
+          setState={(event) => {setQuery({...query, [QUERY_TYPE.INCLUDE_PUBLISHED]: String(event)})}}
           disabled={isLoading}
         />
+         <SingleSelectDropdown 
+          options={Object.values(statuses)}
+          defaultState={[]}
+          setState={(event) => setQuery({...query, [QUERY_TYPE.ARTICLE_STATUS]: event.value})}
+          disabled={isLoading}
+          isClearable={true}
+          label={"STATUS"}
+        />
+        <SingleSelectDropdown 
+          options={beatOptions}
+          defaultState={[]}
+          setState={(event) => setQuery({...query, [QUERY_TYPE.BEAT]: event.value})}
+          disabled={isLoading}
+          label={"BEAT"}
+          isClearable={true}
+        />
+        <SingleSelectDropdown 
+          options={authors}
+          defaultState={[]}
+          setState={(event) => setQuery({...query, [QUERY_TYPE.AUTHOR]: event.value})}
+          disabled={isLoading}
+          isClearable={true}
+          label={"AUTHOR"}
+        />
         </div>
-        <h4>SORTING</h4>
+        <h4>VIEW</h4>
         <div className="query-grouping">
         <SingleSelectDropdown 
           options={orderingRadio}
           defaultState={orderingRadio[0]}
+          state={query[QUERY_TYPE.ORDER].label}
+          setState={(event) => setQuery({...query, [QUERY_TYPE.ORDER]: event.value})}
+          disabled={isLoading}
+          label={"SORTING"}
+        />
+        {/* <SingleSelectDropdown 
+          options={viewRadio}
+          defaultState={viewRadio[0]}
           state={ordering.label}
           setState={(event) => setOrdering(event.value)}
           disabled={isLoading}
-        />
+          label={"DISPLAY"}
+        /> */}
         </div>
+        {/* <button onClick={() => setQuery(DEFAULT_QUERY)}>Reset</button> */}
   </div>
   </>
 }
 
-const ORDER = {
-  LAST_MODIFIED: "last-modified",
-  NEXT_DEADLINE: "next-deadline"
+
+
+/*
+  query scema:
+  { 
+    QUERY_TYPE.AUTHOR: string (author name),
+    QUERY_TYPE.STATUS: number (status number),
+    QUERY_TYPE.ORDER: oneof ORDER,
+    QUERY_TYPE.INCLUDE_PUBLISHED: boolean,
+    QUERY_TYPE.BEAT: number (associated with beat)
+    QUERY_TYPE.HEADLINE: string (partial headline query)
+  }
+*/
+
+const DEFAULT_QUERY = {
+    [QUERY_TYPE.ORDER]: ORDER.LAST_MODIFIED,
+    [QUERY_TYPE.INCLUDE_PUBLISHED]: "false"
 }
 
 export default function StoryTable({updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar, clearPages, allPages, addPages}) {
-  const [isOnlyUserFilter, setOnlyUserFilter] = useState(false);
-  const [isIncludingPublished, setIsIncludingPublished] = useState(false);
-  const [ordering, setOrdering] = useState(ORDER.LAST_MODIFIED)
   const [isLoading, setLoading] = useState(true);
+  const [query, setQuery] = useState(DEFAULT_QUERY)
+
+
+
   return <><h1 className="story-table-title">{pageSection}</h1>
         <QueryFilterPanel 
-          isOnlyUserFilter={isOnlyUserFilter} 
-          setOnlyUserFilter={setOnlyUserFilter}
-          isIncludingPublished={isIncludingPublished}
-          setIsIncludingPublished={setIsIncludingPublished}
           isLoading={isLoading}
-          ordering={ordering}
-          setOrdering={setOrdering}
+          query={query}
+          setQuery={setQuery}
           />
         <ArticleList allPages={allPages} 
           updatePage={updatePage}
           selectedArticleId={selectedArticleId}
           setSelectedArticleId={setSelectedArticleId}
-          setActiveSidebar={setActiveSidebar}/>
+          setActiveSidebar={setActiveSidebar}
+          isLoading={isLoading}/>
         <MoreArticlesButton 
           addPages={addPages} 
           clearPages={clearPages}
           pkInPages={(pk) => allPages.get(pk) != undefined } 
-          isOnlyUserFilter={isOnlyUserFilter}
-          isIncludingPublished={isIncludingPublished}
           isLoading={isLoading}
           setLoading={setLoading}
-          ordering={ordering}
+          query={query}
           />
         </>
 }

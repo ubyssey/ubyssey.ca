@@ -282,6 +282,8 @@ def featured_image_url(request, page_id):
 @login_required
 def load_partial_stories(request, section="all", page=1):
     username = request.GET.get('username', '')
+    article_author = request.GET.get('article_author', -1)
+    beat = request.GET.get('beat', -1)
     order = request.GET.get('order', '')
     include_published = request.GET.get('include_published', '')
     article_status = request.GET.get('article_status', -1)
@@ -289,13 +291,19 @@ def load_partial_stories(request, section="all", page=1):
     qs = ArticlePage.objects
     
     if (article_status != -1):
-        qs = qs.filter(article_status=4)
+        qs = qs.filter(article_status=article_status)
     qs = qs.all()
     if (section != "all"):
         qs = qs.child_of(get_object_or_404(SectionPage, slug=section.lower()))
     if (username):
         author_page = get_object_or_404(AuthorPage, full_name=username)
         qs = qs.filter(article_authors__author=author_page)
+    if (article_author != -1):
+        author_page = get_object_or_404(AuthorPage, pk=article_author)
+        qs = qs.filter(article_authors__author=author_page)
+    if (beat != -1):
+        category_page = get_object_or_404(CategoryPage, pk=beat)
+        qs = qs.filter(category_page=category_page)
     if (include_published.lower() == "false"):
         qs = qs.filter(live=False)
     

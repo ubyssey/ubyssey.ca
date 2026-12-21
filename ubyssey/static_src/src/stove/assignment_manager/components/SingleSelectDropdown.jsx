@@ -1,10 +1,8 @@
-import { widget } from '@handlewithcare/react-prosemirror';
-import { CheckboxOutline, SquareOutline } from 'react-ionicons'
 import Select from 'react-select';
 
 
 
-function SingleSelectDropdown({label, defaultState, state, setState, options, disabled}) {
+function SingleSelectDropdown({label, defaultState, state, setState, options, isClearable=false, disabled}) {
     let style = {};
 
     style = {
@@ -33,6 +31,7 @@ function SingleSelectDropdown({label, defaultState, state, setState, options, di
         }),
         container: (base, state) => ({
         ...base,
+        backgroundColor: "#ecf2f7",
         height: "45px",
         margin: "4px",
         minWidth: "250px",
@@ -45,17 +44,21 @@ function SingleSelectDropdown({label, defaultState, state, setState, options, di
     }
   
 
-    return <Select 
+    return <div className="stove-component stove-component__select">
+        { label ? <span className="stove-component--label">{label}</span> : <span></span> }
+        <Select 
         options={options}
         value={ state }
         defaultValue={defaultState}
         isDisabled={disabled}
         disabled={disabled}
-        onChange={setState}
+        onChange={(options) => options ? setState(options) : setState("")}
         styles={style}
-        className='stove--query-item'
+        className='stove--query-item stove-dropdown--select'
+        isClearable={isClearable}
         components={{
         placeholder: "Select..."} }/>
+        </div>
 
 }
 

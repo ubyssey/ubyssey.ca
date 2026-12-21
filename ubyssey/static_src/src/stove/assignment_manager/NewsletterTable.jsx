@@ -12,10 +12,11 @@ import STATUSES from './statuses.json'
 import SectionSelect, {findSection} from "./SectionSelect.jsx";
 import { toast } from "react-toastify";
 import { Tooltip } from 'react-tooltip';
+import MoreArticlesButton, {QUERY_TYPE, ORDER} from "./MoreArticlesButton.jsx";
 
 
 
-function ArticleRow({page, updatePage, scheduled = false, scheduledPublish}) {
+function ArticleRow({page, scheduled = false, scheduledPublish}) {
 
     return <><article key={page.pk} className={`article-row article-row--newsletter ${scheduled && "article-row--newsletter__homepage"} article-status_${page.article_status} `}>
             <div className="article-row--newsletter__item article-row__top" data-tooltip-id={`headline-copy-${page.pk}`}>
@@ -222,16 +223,6 @@ function authorString(currentAuthors) {
 function StatusAdvancement({page, updateStatus, scheduled = false, scheduledPublish}) {
   if (page.live) {
 
-    // if (scheduled) {
-    //   return <div className="status-advancement--label-container">
-    //     <div className="status-advancement--label status-advancement--label-published status-advancement--label-homepage"> Published | Home </div>
-    //     <div onClick={() => updateStatus(STATUSES[4])} className='status-advancement--button status-advancement--label-published status-advancement--label-homepage'>
-    //       {scheduledPublish ? 
-    //         humanizeDate(scheduledPublish, true) : "Not Scheduled"}
-    //     </div>
-    //   </div>
-    // }
-
     return <div className={`status-advancement--label-container`}>
     <div className="status-advancement--label status-advancement--label-published {}"> 
       {page.last_published_at != null? humanizeDate(new Date(page["last_published_at"]), true) : "Published"}
@@ -241,16 +232,6 @@ function StatusAdvancement({page, updateStatus, scheduled = false, scheduledPubl
     </div>
     </div>
   }
-
-  // if (scheduled) {
-  //     return <div className="status-advancement--label-container">
-  //       <div className="status-advancement--label status-advancement--label-published status-advancement--label-homepage"> Ready | Home </div>
-  //       <div onClick={() => copyToClipboard("hello there", "Clicked!")} className='status-advancement--button status-advancement--label-published status-advancement--label-homepage'>
-  //         {scheduledPublish ? 
-  //           humanizeDate(scheduledPublish, true) : "Not Scheduled"}
-  //       </div>
-  //     </div>
-  //   }
 
   return <div className="status-advancement--label-container">
     <div className="status-advancement--label status-advancement--label-ready"> Ready </div>
@@ -340,101 +321,16 @@ function ArticleList({allPages, updatePage, currentlyCurated, scheduledPublish})
   )
 }
 
-function MoreArticlesButton({addPages, clearPages, pkInPages, isOnlyUserFilter, isLoading, setLoading}) {
-  const [currentPage, setCurrentPage] = useState(0);
-  const [allPagesLoaded, setAllPagesLoaded] = useState(false)
-
-  function loadPageJson(pk) {
-    return fetch(loadPageUrl.replace("1918", pk), {method: "GET", headers: headers, credentials: "same-origin"}).then((response) => {
-          return response.json()
-        })
-  }
-
-  function fetchNextPage() {
-      const params = new URLSearchParams();
-      if (isOnlyUserFilter) params.append("username", currentUser);
-      params.append("article_status", 5);
-      params.append("include_published", "true");
-        return fetch(loadArticlesUrl.replace("1918", currentPage + 1) + "?" + params, { method: "GET", headers: headers, credentials: "same-origin"})
-        .then(async (response) => {
-          if (response.status != 200) {
-            throw new Error(response)
-          } else {
-            setCurrentPage(currentPage + 1)
-            return response.json()
-          }})
-        .then((json) => {
-            const newPages = JSON.parse(json);
-
-            if (newPages.length === 0) {
-              setAllPagesLoaded(true)
-            } else if (pkInPages(newPages[0].pk)) {
-              setAllPagesLoaded(true)
-            } else {
-              addPages(newPages)
-            }
-            return newPages
-        }).then((pages) => {
-          let pagePromises = []
-          for (const page of pages) {
-            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
-          }
-          const chunkSize = 5;
-          const chunkPromises = [];
-          for (let i = 0; i < pagePromises.length; i += chunkSize) {
-            chunkPromises.push(
-              Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
-                let jsonPages = []
-                for (const page of pages) {
-                  jsonPages.push(JSON.parse(page))
-                }
-                addPages(jsonPages)
-              return jsonPages;
-            }));
-          }
-          return Promise.all(chunkPromises)
-        })
-        .catch((error) => console.log(error));
-    }
-      
-
-  useEffect(() => {
-    if (isLoading) {
-      fetchNextPage().then(() => {
-        setLoading(false);
-      });
-    }
-  }, [isLoading]);
-
-  useEffect(() => {
-    setLoading(true)
-    setAllPagesLoaded(false)
-    setCurrentPage(0)
-    clearPages()
-  }, [isOnlyUserFilter])
-
-  let headers = {content_type: "application/json"}
-
-  for (const key of Object.keys(requiredHeader)) {
-      headers[key] = requiredHeader[key]
-  }
-  const handleClick = () => setLoading(true);
-
-  
-  return (
-    <button
-      className="stove-button"
-      disabled={isLoading || allPagesLoaded}
-      onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
-    >
-      {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
-    </button>
-  );
-}
-
 function QueryFilterPanel({isOnlyUserFilter, setOnlyUserFilter, isLoading}) {
+  // this will have sort by author/beat/section/headline in the future
   return <div className="query-panel">
   </div>
+}
+
+const DEFAULT_QUERY = {
+    [QUERY_TYPE.ORDER]: ORDER.LAST_MODIFIED,
+    [QUERY_TYPE.INCLUDE_PUBLISHED]: "true",
+    [QUERY_TYPE.ARTICLE_STATUS]: 5
 }
 
 export default function StoryTable({updatePage, clearPages, allPages, addPages}) {
@@ -442,6 +338,7 @@ export default function StoryTable({updatePage, clearPages, allPages, addPages})
   const [isLoading, setLoading] = useState(true);
   const [currentlyCurated, setCurrentlyCurated] = useState([])
   const [scheduledPublish, setScheduledPublish] = useState()
+  const [query, setQuery] = useState(DEFAULT_QUERY)
 
   useEffect(() => {
     fetch(scheduledStoriesUrl).then((response) => response.json().then((json) => {
@@ -465,7 +362,7 @@ export default function StoryTable({updatePage, clearPages, allPages, addPages})
           addPages={addPages} 
           clearPages={clearPages}
           pkInPages={(pk) => allPages.get(pk) != undefined } 
-          isOnlyUserFilter={isOnlyUserFilter}
+          query={query}
           isLoading={isLoading}
           setLoading={setLoading}/>
         </>
