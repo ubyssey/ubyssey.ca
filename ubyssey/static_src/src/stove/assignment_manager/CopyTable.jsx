@@ -3,6 +3,9 @@ import { useState, useEffect } from "react";
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 
+import MoreArticlesButton, {ORDER, QUERY_TYPE} from "./MoreArticlesButton.jsx";
+
+
 import {updateArticleStatus, updateAuthors, updateBeat, updateDeadline, updateSection} from "./remoteManagement.js";
 import {storyTypeLabel} from "./StoryTypeSelect.jsx";
 import BeatSelect from "./BeatSelect.jsx";
@@ -97,120 +100,42 @@ function ArticleList({allPages, updatePage}) {
   )
 }
 
-function MoreArticlesButton({addPages, clearPages, pkInPages, isOnlyUserFilter, isLoading, setLoading}) {
-  const [currentPage, setCurrentPage] = useState(0);
-  const [allPagesLoaded, setAllPagesLoaded] = useState(false)
-
-  function loadPageJson(pk) {
-    return fetch(loadPageUrl.replace("1918", pk), {method: "GET", headers: headers, credentials: "same-origin"}).then((response) => {
-          return response.json()
-        })
-  }
-
-  function fetchNextPage() {
-      const params = new URLSearchParams();
-      if (isOnlyUserFilter) params.append("username", currentUser);
-      params.append("article_status", 4);
-      params.append("include_published", "false");
-        return fetch(loadArticlesUrl.replace("1918", currentPage + 1) + "?" + params, { method: "GET", headers: headers, credentials: "same-origin"})
-        .then(async (response) => {
-          if (response.status != 200) {
-            throw new Error(response)
-          } else {
-            setCurrentPage(currentPage + 1)
-            return response.json()
-          }})
-        .then((json) => {
-            const newPages = JSON.parse(json);
-
-            if (newPages.length === 0) {
-              setAllPagesLoaded(true)
-            } else if (pkInPages(newPages[0].pk)) {
-              setAllPagesLoaded(true)
-            } else {
-              addPages(newPages)
-            }
-            return newPages
-        }).then((pages) => {
-          let pagePromises = []
-          for (const page of pages) {
-            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
-          }
-          const chunkSize = 5;
-          const chunkPromises = [];
-          for (let i = 0; i < pagePromises.length; i += chunkSize) {
-            chunkPromises.push(
-              Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
-                let jsonPages = []
-                for (const page of pages) {
-                  jsonPages.push(JSON.parse(page))
-                }
-                addPages(jsonPages)
-              return jsonPages;
-            }));
-          }
-          return Promise.all(chunkPromises)
-        })
-        .catch((error) => console.log(error));
-    }
-
-  useEffect(() => {
-
-    if (isLoading) {
-      fetchNextPage().then(() => {
-        setLoading(false);
-      });
-    }
-  }, [isLoading]);
-
-  useEffect(() => {
-    setLoading(true)
-    setAllPagesLoaded(false)
-    setCurrentPage(0)
-    clearPages()
-  }, [isOnlyUserFilter])
-
-  let headers = {content_type: "application/json"}
-
-  for (const key of Object.keys(requiredHeader)) {
-      headers[key] = requiredHeader[key]
-  }
-  const handleClick = () => setLoading(true);
-
-  
-  return (
-    <button
-      className="stove-button"
-      disabled={isLoading || allPagesLoaded}
-      onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
-    >
-      {isLoading ? 'Loading…' : (allPagesLoaded ? 'All pages loaded' : 'Click to load')}
-    </button>
-  );
-}
-
-function QueryFilterPanel({isOnlyUserFilter, setOnlyUserFilter, isLoading}) {
+function QueryFilterPanel({isOnlyUserFilter, setOnlyUserFilter, isLoading, query, setQuery}) {
   return <div className="query-panel">
         <h4>FILTERING</h4>
 
         <div className="query-grouping">
       <LabelledToggle
-        label={"Assigned to me"}
+        label={"TEMPORARILY BROKEN"}
+        disabled={true}
+        buttonText={"Assigned to me"}
         state={isOnlyUserFilter}
         setState={setOnlyUserFilter}
-        disabled={isLoading}
+        // disabled={isLoading}
       />
   </div>
   </div>
 }
 
+const DEFAULT_QUERY = {
+    [QUERY_TYPE.ORDER]: ORDER.LAST_MODIFIED,
+    [QUERY_TYPE.INCLUDE_PUBLISHED]: "false",
+    [QUERY_TYPE.ARTICLE_STATUS]: 4
+}
+
 export default function StoryTable({updatePage, clearPages, allPages, addPages}) {
   const [isOnlyUserFilter, setOnlyUserFilter] = useState(false);
   const [isLoading, setLoading] = useState(true);
+
+  const [query, setQuery] = useState(DEFAULT_QUERY)
+  
+
   return <><h1 className="story-table-title">Copy</h1>
         <QueryFilterPanel 
           isOnlyUserFilter={isOnlyUserFilter} 
           setOnlyUserFilter={setOnlyUserFilter}
+          query={query}
+          setQuery={setQuery}
           isLoading={isLoading}/>
         <ArticleList allPages={allPages} 
           updatePage={updatePage}/>
@@ -218,7 +143,7 @@ export default function StoryTable({updatePage, clearPages, allPages, addPages})
           addPages={addPages} 
           clearPages={clearPages}
           pkInPages={(pk) => allPages.get(pk) != undefined } 
-          isOnlyUserFilter={isOnlyUserFilter}
+          query={query}
           isLoading={isLoading}
           setLoading={setLoading}/>
         </>

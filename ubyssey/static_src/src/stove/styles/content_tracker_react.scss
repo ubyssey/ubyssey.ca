@@ -551,7 +551,8 @@ input:checked + .slider:before {
 .query-grouping {
   display: grid;
   width: 100%;
-  grid-template-columns: repeat(auto-fill, min(200px));
+  margin-top: 12px;
+  grid-template-columns: repeat(auto-fill, min(275px));
   gap: 4px;
 }
 
@@ -559,6 +560,34 @@ input:checked + .slider:before {
   .query-grouping {
       grid-template-columns: 1fr;
   }
+}
+
+.stove-component {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.stove-component--label {
+  margin-top: 4px;
+  text-align: center;
+  display: flex;
+  font: 900 14px/1.1 "articulat-cf",sans-serif;
+  color: var(--ubyssey-blue)
+}
+
+.stove-component .stove-component--label::before,
+.stove-component .stove-component--label::after {
+  margin-top: 8px;
+  margin-left: 6px;
+  margin-right: 8px;
+  display: inline-block;
+  height: 0px;
+  flex: 1;
+  border-bottom: 2px solid hsl(220, 33%, 92%);
+  content: "";
+}
+
+.stove-component__select {
 }
 
 .query-item {
