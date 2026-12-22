@@ -977,6 +977,13 @@ input:checked + .slider:before {
   font-size: 18px;
 }
 
+.more-articles-button {
+  width: 8em;
+  margin-left: calc(50% - 4em);
+  // margin-left: 42%;
+  // margin-right: 42%;
+}
+
 .edit-field--sidebyside {
   display: grid;
   grid-template-columns: clamp(80px, 20%, 120px) auto;

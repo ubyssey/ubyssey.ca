@@ -72,7 +72,6 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, 
           }
           return Promise.all(chunkPromises)
         })
-        .catch((error) => console.log(error));
     }
 
   useEffect(() => {
@@ -101,7 +100,7 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, 
   
   return (
     <button
-      className="stove-button"
+      className="stove-button more-articles-button"
       disabled={isLoading || allPagesLoaded}
       onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
     >
