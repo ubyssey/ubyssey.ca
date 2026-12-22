@@ -4,6 +4,7 @@ from django.db.models import Q
 
 
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.cache import cache_control
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse, HttpResponseBadRequest
@@ -216,6 +217,7 @@ def create_page(request, section_id):
     return JsonResponse(newPage.get_latest_revision_as_object().to_json(), safe=False)
 
 @login_required
+@cache_control(public=False, max_age=30)
 def load_page(request, page_id):
     pageObject = get_object_or_404(ArticlePage, pk=page_id).specific.get_latest_revision_as_object()
     if (pageObject.live and pageObject.article_status != 6):

@@ -96,7 +96,6 @@ function StoriesTracker() {
 
   function toggleMetadataDisplay() {
     setShowMetadata(!isShowingMetadata);
-    console.log(isShowingMetadata)
   }
 
   useEffect(() => {
