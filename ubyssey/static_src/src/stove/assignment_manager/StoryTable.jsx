@@ -20,6 +20,7 @@ import {SIDEBAR_TYPES} from "./StorySidebar.jsx";
 import { Tooltip } from "react-tooltip";
 import LabelledToggle from "./components/LabelledToggle.jsx";
 import SingleSelectDropdown from "./components/SingleSelectDropdown.jsx";
+import TextInput from "./components/TextInput.jsx";
 
 function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar}) {
 
@@ -142,7 +143,7 @@ function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticl
 
 
 
-function QueryFilterPanel({query, setQuery, isLoading}) {
+function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
 
   const orderingRadio = [
     {label: 'Last modified', value: ORDER.LAST_MODIFIED},
@@ -196,6 +197,13 @@ function QueryFilterPanel({query, setQuery, isLoading}) {
           isClearable={true}
           label={"AUTHOR"}
         />
+        <TextInput 
+          label={"SEARCH HEADING"}
+          disabled={isLoading}
+          onFocus={() => setDeferLoading(true)}
+          onChange={(value) => setQuery({...query, [QUERY_TYPE.HEADLINE]: value})}
+          onBlur={() => setDeferLoading(false)}
+        />
         </div>
         <h4>VIEW</h4>
         <div className="query-grouping">
@@ -243,7 +251,7 @@ const DEFAULT_QUERY = {
 export default function StoryTable({updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar, clearPages, allPages, addPages}) {
   const [isLoading, setLoading] = useState(true);
   const [query, setQuery] = useState(DEFAULT_QUERY)
-
+  const [deferLoading, setDeferLoading] = useState(false);
 
 
   return <><h1 className="story-table-title">{pageSection}</h1>
@@ -251,13 +259,15 @@ export default function StoryTable({updatePage, selectedArticleId, setSelectedAr
           isLoading={isLoading}
           query={query}
           setQuery={setQuery}
+          setDeferLoading={setDeferLoading}
           />
         <ArticleList allPages={allPages} 
           updatePage={updatePage}
           selectedArticleId={selectedArticleId}
           setSelectedArticleId={setSelectedArticleId}
           setActiveSidebar={setActiveSidebar}
-          isLoading={isLoading}/>
+          isLoading={isLoading}
+          deferLoading={deferLoading}/>
         <MoreArticlesButton 
           addPages={addPages} 
           clearPages={clearPages}
@@ -265,6 +275,9 @@ export default function StoryTable({updatePage, selectedArticleId, setSelectedAr
           isLoading={isLoading}
           setLoading={setLoading}
           query={query}
+          deferLoading={deferLoading}
+          currentPages={allPages}
+          updatePage={updatePage}
           />
         </>
 }

@@ -289,8 +289,9 @@ def load_partial_stories(request, section="all", page=1):
     order = request.GET.get('order', '')
     include_published = request.GET.get('include_published', '')
     article_status = request.GET.get('article_status', -1)
+    headline = request.GET.get('headline', '')
     
-    qs = ArticlePage.objects
+    qs = ArticlePage.objects.only("pk", "title", "slug", "article_authors", "category_page", "live", "deadline_list", "article_status", "latest_revision_created_at", "limited_access")
     
     if (article_status != -1):
         qs = qs.filter(article_status=article_status)
@@ -308,6 +309,9 @@ def load_partial_stories(request, section="all", page=1):
         qs = qs.filter(category_page=category_page)
     if (include_published.lower() == "false"):
         qs = qs.filter(live=False)
+    if (headline):
+        query = headline.strip()[:100]
+        qs = qs.filter(title__icontains=query)
     
     if order == "next-deadline":
         qs = qs.annotate(

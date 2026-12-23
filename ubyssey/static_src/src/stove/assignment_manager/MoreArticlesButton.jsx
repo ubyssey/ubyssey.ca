@@ -14,9 +14,9 @@ export const QUERY_TYPE = {
   ORDER: "order",
 }
 
-function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, setLoading}) {
+function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, query, isLoading, setLoading, deferLoading=false}) {
   const [currentPage, setCurrentPage] = useState(0);
-  const [allPagesLoaded, setAllPagesLoaded] = useState(false)
+  const [allPagesLoaded, setAllPagesLoaded] = useState(false);
 
   function loadPageJson(pk) {
     return fetch(loadPageUrl.replace("1918", pk), {method: "GET", headers: headers, credentials: "same-origin"}).then((response) => {
@@ -24,7 +24,28 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, 
         })
   }
 
-  function fetchNextPage() {
+  function fetchPageData(pages) {
+        let pagePromises = []
+        for (const page of pages) {
+            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
+        }
+        const chunkSize = 5;
+        const chunkPromises = [];
+        for (let i = 0; i < pagePromises.length; i += chunkSize) {
+            chunkPromises.push(
+                Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
+                    let jsonPages = []
+                    for (const page of pages) {
+                        jsonPages.push(JSON.parse(page))
+                    }
+                    addPages(jsonPages)
+                    return jsonPages;
+            }));
+        }
+        return Promise.all(chunkPromises)
+    }
+
+  function fetchNextPage(deferLoading) {
       const params = new URLSearchParams();
 
       for (const key in query) {
@@ -50,38 +71,27 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, 
               setAllPagesLoaded(true)
             } else {
               addPages(newPages)
-            }
+            } 
             return newPages
         }).then((pages) => {
-          let pagePromises = []
-          for (const page of pages) {
-            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
-          }
-          const chunkSize = 5;
-          const chunkPromises = [];
-          for (let i = 0; i < pagePromises.length; i += chunkSize) {
-            chunkPromises.push(
-              Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
-                let jsonPages = []
-                for (const page of pages) {
-                  jsonPages.push(JSON.parse(page))
-                }
-                addPages(jsonPages)
-              return jsonPages;
-            }));
-          }
-          return Promise.all(chunkPromises)
+            if (!deferLoading) return fetchPageData(pages)
         })
     }
 
   useEffect(() => {
-
     if (isLoading) {
-      fetchNextPage().then(() => {
-        setLoading(false);
-      });
+        fetchNextPage(deferLoading).then(() => {
+            setLoading(false);
+        });
     }
   }, [isLoading]);
+
+  useEffect(() => {
+    console.log(deferLoading)
+    if (!deferLoading) {
+        fetchPageData(currentPages.values())
+    }
+  }, [deferLoading])
 
   useEffect(() => {
     setLoading(true)
