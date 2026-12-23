@@ -87,6 +87,7 @@ function StoriesTracker() {
   }
 
   function clearPages() {
+    console.log("CLEAR")
     setAllPages(new Map)
   }
 
@@ -96,7 +97,6 @@ function StoriesTracker() {
 
   function toggleMetadataDisplay() {
     setShowMetadata(!isShowingMetadata);
-    console.log(isShowingMetadata)
   }
 
   useEffect(() => {

@@ -4,6 +4,7 @@ from django.db.models import Q
 
 
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.cache import cache_control
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import HttpResponse, JsonResponse, HttpResponseBadRequest
@@ -225,6 +226,7 @@ def create_page(request, section_id):
     return JsonResponse(latest_revision_data.to_json(), safe=False)
 
 @login_required
+@cache_control(public=False, max_age=30)
 def load_page(request, page_id):
     pageObject = get_object_or_404(ArticlePage, pk=page_id).specific.get_latest_revision_as_object()
     if (pageObject.live and pageObject.article_status != 6):
@@ -296,8 +298,9 @@ def load_partial_stories(request, section="all", page=1):
     order = request.GET.get('order', '')
     include_published = request.GET.get('include_published', '')
     article_status = request.GET.get('article_status', -1)
+    headline = request.GET.get('headline', '')
     
-    qs = ArticlePage.objects
+    qs = ArticlePage.objects.only("pk", "title", "slug", "article_authors", "category_page", "live", "deadline_list", "article_status", "latest_revision_created_at", "limited_access")
     
     if (article_status != -1):
         qs = qs.filter(article_status=article_status)
@@ -315,6 +318,9 @@ def load_partial_stories(request, section="all", page=1):
         qs = qs.filter(category_page=category_page)
     if (include_published.lower() == "false"):
         qs = qs.filter(live=False)
+    if (headline):
+        query = headline.strip()[:100]
+        qs = qs.filter(title__icontains=query)
     
     if order == "next-deadline":
         qs = qs.annotate(

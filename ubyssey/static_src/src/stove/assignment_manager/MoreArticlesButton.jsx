@@ -14,9 +14,9 @@ export const QUERY_TYPE = {
   ORDER: "order",
 }
 
-function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, setLoading}) {
+function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, query, isLoading, setLoading, deferLoading=false}) {
   const [currentPage, setCurrentPage] = useState(0);
-  const [allPagesLoaded, setAllPagesLoaded] = useState(false)
+  const [allPagesLoaded, setAllPagesLoaded] = useState(false);
 
   function loadPageJson(pk) {
     return fetch(loadPageUrl.replace("1918", pk), {method: "GET", headers: headers, credentials: "same-origin"}).then((response) => {
@@ -24,14 +24,33 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, 
         })
   }
 
-  function fetchNextPage() {
+  function fetchPageData(pages) {
+        let pagePromises = []
+        for (const page of pages) {
+            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
+        }
+        const chunkSize = 5;
+        const chunkPromises = [];
+        for (let i = 0; i < pagePromises.length; i += chunkSize) {
+            chunkPromises.push(
+                Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
+                    let jsonPages = []
+                    for (const page of pages) {
+                        jsonPages.push(JSON.parse(page))
+                    }
+                    addPages(jsonPages)
+                    return jsonPages;
+            }));
+        }
+        return Promise.all(chunkPromises)
+    }
+
+  function fetchNextPage(deferLoading) {
       const params = new URLSearchParams();
 
       for (const key in query) {
         if (query[key]) params.append(key, query[key]);
       }
-
-      console.log(query)
 
         return fetch(loadArticlesUrl.replace("1918", currentPage + 1) + "?" + params, { method: "GET", headers: headers, credentials: "same-origin"})
         .then(async (response) => {
@@ -44,51 +63,42 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, 
         .then((json) => {
             const newPages = JSON.parse(json);
 
-            if (newPages.length === 0) {
+            if (!deferLoading && newPages.length === 0) {
               setAllPagesLoaded(true)
-            } else if (pkInPages(newPages[0].pk)) {
+            } else if (!deferLoading && pkInPages(newPages[0].pk)) {
               setAllPagesLoaded(true)
             } else {
-              addPages(newPages)
+              if(deferLoading) {
+                clearPages()
             }
+              addPages(newPages)
+            } 
             return newPages
         }).then((pages) => {
-          let pagePromises = []
-          for (const page of pages) {
-            pagePromises = [...pagePromises, loadPageJson(page.pk) ]
-          }
-          const chunkSize = 5;
-          const chunkPromises = [];
-          for (let i = 0; i < pagePromises.length; i += chunkSize) {
-            chunkPromises.push(
-              Promise.all(pagePromises.slice(i, i + chunkSize)).then((pages) => {
-                let jsonPages = []
-                for (const page of pages) {
-                  jsonPages.push(JSON.parse(page))
-                }
-                addPages(jsonPages)
-              return jsonPages;
-            }));
-          }
-          return Promise.all(chunkPromises)
+            if (!deferLoading) return fetchPageData(pages)
         })
-        .catch((error) => console.log(error));
     }
 
   useEffect(() => {
-
     if (isLoading) {
-      fetchNextPage().then(() => {
-        setLoading(false);
-      });
+        fetchNextPage(deferLoading).then(() => {
+            setLoading(false);
+        });
     }
   }, [isLoading]);
+
+  useEffect(() => {
+    console.log(deferLoading)
+    if (!deferLoading) {
+        fetchPageData(currentPages.values())
+    }
+  }, [deferLoading])
 
   useEffect(() => {
     setLoading(true)
     setAllPagesLoaded(false)
     setCurrentPage(0)
-    clearPages()
+    if (!deferLoading) {clearPages()}
   }, [query])
 
   let headers = {content_type: "application/json"}
@@ -101,7 +111,7 @@ function MoreArticlesButton({addPages, clearPages, pkInPages, query, isLoading, 
   
   return (
     <button
-      className="stove-button"
+      className="stove-button more-articles-button"
       disabled={isLoading || allPagesLoaded}
       onClick={!(isLoading || allPagesLoaded) ? handleClick : null}
     >

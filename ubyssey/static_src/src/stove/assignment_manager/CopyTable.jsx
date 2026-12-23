@@ -145,6 +145,7 @@ export default function StoryTable({updatePage, clearPages, allPages, addPages})
           pkInPages={(pk) => allPages.get(pk) != undefined } 
           query={query}
           isLoading={isLoading}
-          setLoading={setLoading}/>
+          setLoading={setLoading}
+          currentPages={allPages}/>
         </>
 }
