@@ -52,8 +52,6 @@ function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, quer
         if (query[key]) params.append(key, query[key]);
       }
 
-      console.log(query)
-
         return fetch(loadArticlesUrl.replace("1918", currentPage + 1) + "?" + params, { method: "GET", headers: headers, credentials: "same-origin"})
         .then(async (response) => {
           if (response.status != 200) {
@@ -65,11 +63,14 @@ function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, quer
         .then((json) => {
             const newPages = JSON.parse(json);
 
-            if (newPages.length === 0) {
+            if (!deferLoading && newPages.length === 0) {
               setAllPagesLoaded(true)
-            } else if (pkInPages(newPages[0].pk)) {
+            } else if (!deferLoading && pkInPages(newPages[0].pk)) {
               setAllPagesLoaded(true)
             } else {
+              if(deferLoading) {
+                clearPages()
+            }
               addPages(newPages)
             } 
             return newPages
@@ -97,7 +98,7 @@ function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, quer
     setLoading(true)
     setAllPagesLoaded(false)
     setCurrentPage(0)
-    clearPages()
+    if (!deferLoading) {clearPages()}
   }, [query])
 
   let headers = {content_type: "application/json"}

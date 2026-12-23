@@ -198,7 +198,7 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
           label={"AUTHOR"}
         />
         <TextInput 
-          label={"SEARCH HEADING"}
+          label={"HEADING"}
           disabled={isLoading}
           onFocus={() => setDeferLoading(true)}
           onChange={(value) => setQuery({...query, [QUERY_TYPE.HEADLINE]: value})}

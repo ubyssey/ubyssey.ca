@@ -87,6 +87,7 @@ function StoriesTracker() {
   }
 
   function clearPages() {
+    console.log("CLEAR")
     setAllPages(new Map)
   }
 

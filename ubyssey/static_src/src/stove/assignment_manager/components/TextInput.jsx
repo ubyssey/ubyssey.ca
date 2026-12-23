@@ -11,7 +11,8 @@ function TextInput({label, onChange, onFocus, onBlur, disabled = false}) {
             onFocus={(e) => {setFocused(true); onFocus(e.target.value)}} 
             onChange={(e) => onChange(e.target.value)} 
             onBlur={(e)=>{setFocused(false); onBlur(e.target.value)}}
-            disabled={disabled && !isFocused}></input>
+            disabled={disabled && !isFocused} 
+            placeholder="Search..."/>
        
     </div>
     </>
