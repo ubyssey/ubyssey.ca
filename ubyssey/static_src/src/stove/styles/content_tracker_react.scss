@@ -282,7 +282,7 @@ input:checked + .slider:before {
 .article-list {
   margin-right: auto;
   margin-left: auto;
-  max-width: 1300px;
+  max-width: 1000px;
   font-family: "articulat-cf", inherit;
 }
 
@@ -511,7 +511,7 @@ input:checked + .slider:before {
   display: grid;
   grid-template-columns: 1fr;
   margin-bottom: 24px;
-  max-width: 1300px;
+  max-width: 1000px;
   margin-left: auto;
   margin-right: auto;
 }
@@ -1315,7 +1315,7 @@ h5 + .edit-field--deadlines {
   margin-top: 40px; 
 }
 
-@media (max-width: 875px) {
+@media (max-width: 950px) {
   .metadata-editor:not(.metadata-editor__active) {
     display: none;
   }

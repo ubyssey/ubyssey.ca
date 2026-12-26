@@ -157,7 +157,7 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
 
   return <>
       <div className="query-panel">
-        <h4>OPTIONS</h4>
+        {/* <h4>OPTIONS</h4> */}
         <div className="query-grouping">
         {/* <LabelledToggle
           label={"."}
@@ -166,13 +166,7 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
           setState={setOnlyUserFilter}
           disabled={isLoading}
         /> */}
-        <LabelledToggle
-          label={"."}
-          buttonText={"Include published"}
-          state={query[QUERY_TYPE.INCLUDE_PUBLISHED]=="true"}
-          setState={(event) => {setQuery({...query, [QUERY_TYPE.INCLUDE_PUBLISHED]: String(event)})}}
-          disabled={isLoading}
-        />
+        
          <SingleSelectDropdown 
           options={Object.values(statuses)}
           defaultState={[]}
@@ -198,14 +192,14 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
           label={"AUTHOR"}
         />
         <TextInput 
-          label={"HEADING"}
+          label={"HEADLINE"}
           disabled={isLoading}
           onFocus={() => setDeferLoading(true)}
           onChange={(value) => setQuery({...query, [QUERY_TYPE.HEADLINE]: value})}
           onBlur={() => setDeferLoading(false)}
         />
         </div>
-        <h4>VIEW</h4>
+        {/* <h4>VIEW</h4> */}
         <div className="query-grouping">
         <SingleSelectDropdown 
           options={orderingRadio}
@@ -214,6 +208,13 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
           setState={(event) => setQuery({...query, [QUERY_TYPE.ORDER]: event.value})}
           disabled={isLoading}
           label={"SORTING"}
+        />
+        <LabelledToggle
+          label={"FILTER"}
+          buttonText={"Include published"}
+          state={query[QUERY_TYPE.INCLUDE_PUBLISHED]=="true"}
+          setState={(event) => {setQuery({...query, [QUERY_TYPE.INCLUDE_PUBLISHED]: String(event)})}}
+          disabled={isLoading}
         />
         {/* <SingleSelectDropdown 
           options={viewRadio}
