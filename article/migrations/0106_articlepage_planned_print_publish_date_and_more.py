@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('article', '0079_remove_articlepage_deadline'),
+        ('article', '0105_remove_articlepage_deadline'),
     ]
 
     operations = [

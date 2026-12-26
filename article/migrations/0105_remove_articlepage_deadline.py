@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('article', '0078_articlepage_limited_access_and_more'),
+        ('article', '0104_merge_20261210_1806'),
     ]
 
     operations = [
