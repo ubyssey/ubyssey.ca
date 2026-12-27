@@ -282,18 +282,18 @@ input:checked + .slider:before {
 .article-list {
   margin-right: auto;
   margin-left: auto;
-  max-width: 1000px;
+  max-width: 1100px;
   font-family: "articulat-cf", inherit;
 }
 
-.article-list.newsletter-list > h2 {
+.article-list > h2 {
   font: 600 32px/1.4 "meursault-variable", Georgia, serif;
   padding-left: 6px;
   display: flex;
   align-items: center;
 }
 
-.article-list.newsletter-list > h2::after {
+.article-list > h2::after {
   margin-top: 8px;
   margin-left: 6px;
   margin-right: 8px;
@@ -358,7 +358,7 @@ input:checked + .slider:before {
   grid-template-columns: 1.5fr 1.25fr 1.25fr .5fr;
   grid-template-areas: "top authors section status-advancement";
   min-height: inherit;
-  max-width: 1000px;
+  max-width: 1100px;
 }
 
 .article-row--newsletter__homepage {
@@ -550,7 +550,7 @@ input:checked + .slider:before {
   display: grid;
   grid-template-columns: 1fr;
   margin-bottom: 24px;
-  max-width: 1000px;
+  max-width: 1100px;
   margin-left: auto;
   margin-right: auto;
 }

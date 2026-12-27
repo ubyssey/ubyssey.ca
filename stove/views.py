@@ -26,6 +26,7 @@ from wagtail.documents import get_document_model
 from wagtail.images import get_image_model
 from pycrdt import Array, Doc, Map
 from django.db.models import Min
+from django.db.models.functions import Coalesce, Least
 
 from django.core.exceptions import ValidationError
 from django.core.exceptions import PermissionDenied
@@ -303,6 +304,14 @@ def load_partial_stories(request, section="all", page=1):
         qs = qs.annotate(
             nearest_deadline=Min('deadline_list__date', filter=Q(deadline_list__completed=False))
         ).filter(nearest_deadline__isnull=False).order_by("nearest_deadline")
+    elif order == "next-publishing":
+        qs = qs.annotate(
+            nearest_publishing=Least(Coalesce("planned_web_publish_date", "planned_print_publish_date"), "planned_print_publish_date")
+        ).filter(nearest_publishing__isnull=False).order_by("nearest_publishing")
+    elif order == "web-publishing":
+        qs = qs.filter(planned_web_publish_date__isnull=False).order_by("planned_web_publish_date")
+    elif order == "print-publishing":
+        qs = qs.filter(planned_print_publish_date__isnull=False).order_by("planned_print_publish_date")
     else: 
         qs = qs.order_by("-latest_revision_created_at", "-pk")
 
@@ -412,8 +421,10 @@ def update_content_tracker(request, page_id):
         page.ethics_notes = remove_prosemirror_break(data["ethics_notes"])
     if ("planned_web_publish_date" in data):
         page.planned_web_publish_date = data["planned_web_publish_date"]
+        save_as_draft = True
     if ("planned_print_publish_date" in data):
         page.planned_print_publish_date = data["planned_print_publish_date"]
+        save_as_draft = True
     if ("deadline_list" in data):
         page.deadline_list = [
             ArticleDeadline(
