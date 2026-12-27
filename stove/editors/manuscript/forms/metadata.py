@@ -17,7 +17,6 @@ PAGE_FORM_FIELDS = (
     "standpoint_disclosure",
     "extended_byline_override",
     "full_bleed_nav_color",
-    "deadline",
     "explicit_published_at",
     "show_last_modified",
 )
