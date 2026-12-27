@@ -308,7 +308,7 @@ input:checked + .slider:before {
   font-weight: normal;
 }
 
-.newsletter-table--date-input input, input::placeholder {
+.newsletter-table--date-input input, .newsletter-table--date-input input::placeholder {
   color: #264b35;
   font-weight: bold;
   text-align: center;
@@ -345,8 +345,12 @@ input:checked + .slider:before {
   grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr;
 }
 
+.copy-table-list {
+  max-width: 1250px;
+}
+
 .article-row--copy {
-  grid-template-areas: "top authors-copy authors-backfield section beat status-advancement";
+  grid-template-areas: "top authors-copy authors-backfield section planned-publish status-advancement";
   grid-template-columns: 1.5fr 1.25fr 1.25fr .5fr 1.25fr 1fr;
 }
 
@@ -458,6 +462,20 @@ input:checked + .slider:before {
   grid-area: status;
 }
 
+.article-row__planned-publish {
+  grid-area: planned-publish;
+}
+
+.article-row--copy__item.article-row__planned-publish {
+  display: grid;
+  grid-template-columns: 25px auto;
+}
+
+.copy-item__planned-publish-icon {
+  padding-top: 8px;
+}
+
+
 @media (max-width: 1175px) {
   .article-row {
     grid-template-columns: 1fr;
@@ -480,7 +498,7 @@ input:checked + .slider:before {
     grid-template-columns: 1fr 1fr;
     grid-template-areas: 
       "top top"
-      "section beat"
+      "section planned-publish"
       "authors-copy authors-backfield"
       "status-advancement status-advancement"
       ;

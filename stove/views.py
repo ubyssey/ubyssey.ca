@@ -333,8 +333,8 @@ def build_partial_stories_json(pages):
             result += "\"category_page\": \"" + (str(currentPage.get("category_page")) if currentPage.get("category_page") else "")+ "\", "
             result += "\"limited_access\": " + str(currentPage.get("limited_access", "false")).lower() + ", "
             result += "\"deadline_list\": " + (str(currentPage.get("deadline_list")).replace("'", '"').replace("True", "true").replace("False", "false").replace("None", "null") if currentPage.get("deadline_list") else "[]")+ ","
-            result += "\"planned_web_publish_date\": \"" + (str(currentPage.get("planned_web_publish_date"))) + "\","
-            result += "\"planned_print_publish_date\": \"" + (str(currentPage.get("planned_print_publish_date"))) + "\"},"
+            result += "\"planned_web_publish_date\": " + ('"' + str(currentPage.get("planned_web_publish_date")) + '"').replace('"None"', "null") + "," 
+            result += "\"planned_print_publish_date\": " + ('"' + str(currentPage.get("planned_print_publish_date")) + '"').replace('"None"', "null") + "},"
         result = result[:-1] + "]"
     return result
 
