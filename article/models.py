@@ -727,12 +727,6 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
         default = False,
         help_text = "Check this to alert readers the article has been revised since its publication.",
     )
-    deadline = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Deadline",
-        help_text = "The targeted deadline for a writer's initial submission of the piece.",
-    )
 
     class TimelinessChoices(models.IntegerChoices):
         A_DAY = 1, ("Timely for a day")
@@ -809,6 +803,18 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
         help_text="Check this if you want to limit the people who can access this article through the Stove content tracker",
     )
 
+    planned_web_publish_date = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Planned Web Publish",
+        help_text = "The projected date that the story will be published on web.",
+    )
+    planned_print_publish_date = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Planned Print Publish",
+        help_text = "The projected date that the story will be published in print.",
+    )
 
     lede = models.TextField(
         # Was called "snippet" in Dispatch - do not want to reuse this work, so we call it 'lede' instead
@@ -1039,9 +1045,10 @@ class ArticlePage(RoutablePageMixin, SectionablePage, UbysseyMenuMixin):
             ],
             heading="Special search engine-related meta tagging",
         ),
-        FieldPanel("deadline", help_text="This field sets the deadline for a contributor to file a draft."),
         # InlinePanel("article_authors", min_num=1, max_num=20, label="Author"),
         InlinePanel("deadline_list"),
+        FieldPanel("planned_web_publish_date"),
+        FieldPanel("planned_print_publish_date"),
         FieldPanel("article_status", help_text = "This field indicates the current status of an article."),
         FieldPanel("assignment_memo", help_text="Guidance from a section editor about how to approach a story"),
         FieldPanel("ethics_notes", help_text="Advice from a section editor about the ethics of a story"),
