@@ -238,24 +238,6 @@ def load_page(request, page_id):
         pageObject = update_article_status(pageObject, 5, request.user)
         pageObject.save_revision(user=request.user)
 
-    def hasDraftInDeadline(page):
-        for deadline in page.deadline_list.all():
-            if deadline.description == "Draft in":
-                return True
-        return False
-    if (pageObject.deadline):
-        print("Migrating deadline for " + pageObject.title)
-        if (not hasDraftInDeadline(pageObject)):
-
-            pageObject.deadline_list = list(pageObject.deadline_list.all()) + [
-                ArticleDeadline(
-                    description="Draft in",
-                    date=pageObject.deadline,
-                    completed=False
-                )
-            ]
-        pageObject.deadline = None
-        pageObject.save_revision(user=request.user)
 
     pageJson = pageObject.to_json()
 
