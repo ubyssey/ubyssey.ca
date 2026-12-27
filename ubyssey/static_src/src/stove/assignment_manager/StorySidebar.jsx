@@ -2,11 +2,11 @@ import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 
 import { useState, useEffect } from "react";
-import Deadline from "./Deadline.jsx";
+import Deadline, { DeadlineItem } from "./Deadline.jsx";
 import EthicsNotes from "./EthicsNotes.jsx";
 import AssignmentMemo from "./AssignmentMemo.jsx";
 import SectionSelect from "./SectionSelect.jsx";
-import {updateArticleStatus, updateAuthors, updateBeat, updateStoryType, updateSection, updateTitle, remoteCreatePage} from "./remoteManagement.js";
+import {updateArticleStatus, updateAuthors, updateBeat, updateStoryType, updateSection, updateTitle, remoteCreatePage, updatePlannedPrintPublish, updatePlannedWebPublish} from "./remoteManagement.js";
 import StoryTypeSelect  from "./StoryTypeSelect.jsx";
 import BeatSelect from "./BeatSelect.jsx";
 import LinkInput  from "./LinkInput.jsx";
@@ -138,6 +138,23 @@ function CreateSidebar({createPage}) {
           updatePage={updateNewPage}
           isLocalOnly={true}
           />
+      <h5>Projected Publishing</h5>
+      <DeadlineItem 
+        deadline={{description: "Print", completed: false, date: newPage.planned_print_publish_date}}
+        updateDeadline={(date) => updatePlannedPrintPublish(newPage, date.date, (e) => updateNewPage(e), true)}
+        clearDeadline={(date) => updatePlannedPrintPublish(newPage, null, (e) => updateNewPage(e), true)}
+        useCheckbox={false}
+        overrideDescription={false}
+        dateFormat='EEEE, MMMM d'
+        />
+      <DeadlineItem 
+        deadline={{description: "Web", completed: false, date: newPage.planned_web_publish_date}}
+        updateDeadline={(date) => updatePlannedWebPublish(newPage, date.date, (e) => updateNewPage(e), true)}
+        clearDeadline={(date) => updatePlannedWebPublish(newPage, null, (e) => updateNewPage(e), true)}
+        useCheckbox={false}
+        overrideDescription={false}
+        dateFormat='EEEE, MMMM d'
+        />
       <h5>Assignment Notes </h5>
       <AssignmentMemo selectedPage={newPage} updatePage={(e) => updateNewPage(e)} isLocalOnly={true}/>
       <h5>Ethics Notes </h5>
@@ -212,6 +229,23 @@ function EditSidebar({selectedPage, updatePage}) {
         <div className="edit-field--side-label">Status</div> <ArticleStatus status={selectedPage["article_status"]} updateStatus={(newStatus) => updateArticleStatus(selectedPage, newStatus, updatePage)}/>
       </div>
       <Deadline page={selectedPage} updatePage={updatePage}/>
+      <h5>Projected Publishing</h5>
+      <DeadlineItem 
+        deadline={{description: "Print", completed: false, date: selectedPage.planned_print_publish_date}}
+        updateDeadline={(date) => updatePlannedPrintPublish(selectedPage, date.date, updatePage)}
+        clearDeadline={(date) => updatePlannedPrintPublish(selectedPage, null, updatePage)}
+        useCheckbox={false}
+        overrideDescription={false}
+        dateFormat='EEEE, MMMM d'
+        />
+      <DeadlineItem 
+        deadline={{description: "Web", completed: false, date: selectedPage.planned_web_publish_date}}
+        updateDeadline={(date) => updatePlannedWebPublish(selectedPage, date.date, updatePage)}
+        clearDeadline={(date) => updatePlannedWebPublish(selectedPage, null, updatePage)}
+        useCheckbox={false}
+        overrideDescription={false}
+        dateFormat='EEEE, MMMM d'
+        />
       <h5>Assignment Notes </h5>
       <AssignmentMemo selectedPage={selectedPage} updatePage={updatePage}/>
       <h5>Ethics Notes </h5>

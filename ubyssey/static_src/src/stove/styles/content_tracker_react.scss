@@ -1009,7 +1009,7 @@ h5 + .edit-field--deadlines {
   padding-top: 0px;
 }
 
-.edit-field--sidebyside:has(*):has(.edit-field--deadline-label:hover) {
+.edit-field--sidebyside:has(*):has(.edit-field--checkbox-deadline-label:hover) {
   grid-template-columns: clamp(120px, 30%, 180px) auto;
 }
 
@@ -1078,7 +1078,7 @@ h5 + .edit-field--deadlines {
   transition: width 0.5s, transform 0.5s;
 }
 
-.edit-field--checked:has(> .edit-field--deadline-label:hover):before {
+.edit-field--checked:has(> .edit-field--checkbox-deadline-label:hover):before {
   width: calc(min(440px, 100%) - 1lh - 4px);
   transform: translateX(calc(1lh + 4px));
 }

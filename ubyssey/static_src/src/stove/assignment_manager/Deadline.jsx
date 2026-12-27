@@ -117,7 +117,7 @@ function DeadlineClear({clearDeadline}) {
   </div>
 }
 
-function DeadlineItem({deadline, updateDeadline, clearDeadline, canEditName=false, overrideDescription=false}) {
+export function DeadlineItem({deadline, updateDeadline, clearDeadline, canEditName=false, overrideDescription=false, useCheckbox=true, dateFormat="MMMM d, h:mm a"}) {
   let description, completed, date;
   if (deadline != null) {
     description = deadline.description;
@@ -131,19 +131,22 @@ function DeadlineItem({deadline, updateDeadline, clearDeadline, canEditName=fals
 
   return <div className={`edit-field--sidebyside ${completed ? "edit-field--checked" : ""}`}>
     <div 
-      className="edit-field--side-label edit-field--deadline-entry edit-field--deadline-label"
+      className={`edit-field--side-label edit-field--deadline-entry edit-field--deadline-label ${useCheckbox && "edit-field--checkbox-deadline-label"}`}
       >
-      <DeadlineCheckbox
-        completed = {completed}
-        updateChecked={(newValue) => updateDeadline({date: date, description: description, completed: newValue})}
-        invalid = {!date}
-        />
-      <div className={`edit-field--label-text ${canEditName ? "edit-field--label-editable" : ""}`} contentEditable={canEditName}>{overrideDescription ? "Deadline" : description.toString()}</div></div>
+        { useCheckbox && 
+        <DeadlineCheckbox
+          completed = {completed}
+          updateChecked={(newValue) => updateDeadline({date: date, description: description, completed: newValue})}
+          invalid = {!date}
+          />
+        }
+        <div className={`edit-field--label-text ${canEditName ? "edit-field--label-editable" : ""}`} contentEditable={canEditName}>{overrideDescription ? "Deadline" : description.toString()}</div></div>
     <div className={`edit-field--date ${date || canEditName ? "edit-field--date-clearable" : ""}`} >
           <DateInput 
             date={date} 
             handleUpdateDate={(newDate) => updateDeadline({date: newDate, description: description, completed: completed})}
-            disabled={completed}/>
+            disabled={completed}
+            dateFormat={dateFormat}/>
           {date || canEditName ? <DeadlineClear 
             clearDeadline={() => clearDeadline(deadline)}/> : ""}
     </div>

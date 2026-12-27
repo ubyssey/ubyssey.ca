@@ -88,7 +88,6 @@ function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, quer
   }, [isLoading]);
 
   useEffect(() => {
-    console.log(deferLoading)
     if (!deferLoading) {
         fetchPageData(currentPages.values())
     }
