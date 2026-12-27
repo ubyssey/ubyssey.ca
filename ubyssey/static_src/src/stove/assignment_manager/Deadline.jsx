@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { SquareOutline, CheckboxOutline, CloseOutline } from 'react-ionicons'
-import "react-datepicker/dist/react-datepicker.css";
 import deadlineOptions from './DeadlineOptions'
 import DateInput from "./DateInput.jsx";
 import { updateDeadline, updateDeadlineList } from "./remoteManagement.js";

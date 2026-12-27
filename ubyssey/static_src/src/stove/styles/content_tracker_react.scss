@@ -286,14 +286,14 @@ input:checked + .slider:before {
   font-family: "articulat-cf", inherit;
 }
 
-.article-list.newsletter-list h2 {
+.article-list.newsletter-list > h2 {
   font: 600 32px/1.4 "meursault-variable", Georgia, serif;
   padding-left: 6px;
   display: flex;
   align-items: center;
 }
 
-.article-list.newsletter-list h2::after {
+.article-list.newsletter-list > h2::after {
   margin-top: 8px;
   margin-left: 6px;
   margin-right: 8px;
@@ -302,6 +302,27 @@ input:checked + .slider:before {
   height: 0px;
   border-bottom: 2px solid #d1d1d1;
   content: "";
+}
+
+.newsletter-table--date-input {
+  font-weight: normal;
+}
+
+.newsletter-table--date-input input, input::placeholder {
+  color: #264b35;
+  font-weight: bold;
+  text-align: center;
+}
+
+.newsletter-table--date-input input::placeholder {
+  color: #264b35;
+  font-weight: bold;
+  text-align: center;
+}
+
+.newsletter-table--date-input input:hover {
+  background-color: hsl(82, 50%, 85%);
+;
 }
 
 .article-row {
@@ -897,20 +918,6 @@ input:checked + .slider:before {
 .status-advancement--return-copy-button, .status-advancement--advance-copy-button {
   background-color: #77c0d2;
   color: #172448;
-}
-
-.status-advancement--label + .status-advancement--button {
-  display: none;
-}
-
-.status-advancement--label:hover + .status-advancement--button,
-.status-advancement--button:hover {
-  display: initial;
-}
-
-.status-advancement--label:hover, 
-.status-advancement--label:has(+ .status-advancement--button:hover){
-  display: none;
 }
 
 

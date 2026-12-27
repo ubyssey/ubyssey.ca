@@ -1,6 +1,7 @@
 import DatePicker from 'react-datepicker';
+import "react-datepicker/dist/react-datepicker.css";
 
-export default function DateInput ({date, handleUpdateDate, disabled, className, dateFormat= "MMM d, h a"}) {
+export default function DateInput ({date, handleUpdateDate, disabled, className, dateFormat= "MMM d, h a", placeholderText = "Add deadline"}) {
   return <div className={className}><DatePicker
     disabled={disabled}
     selected={date ? new Date(date) : undefined}
@@ -12,6 +13,6 @@ export default function DateInput ({date, handleUpdateDate, disabled, className,
     timeIntervals={60}
     timeCaption="time"
     dateFormat={dateFormat}
-    placeholderText="Add deadline"
+    placeholderText={placeholderText}
   /></div>;
 };
