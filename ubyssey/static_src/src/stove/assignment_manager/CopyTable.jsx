@@ -1,12 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 
 import MoreArticlesButton, {ORDER, QUERY_TYPE} from "./MoreArticlesButton.jsx";
 
+import { PrintOutline, CloudUploadOutline } from "react-ionicons";
 
-import {updateArticleStatus, updateAuthors, updateBeat, updateDeadline, updateSection} from "./remoteManagement.js";
+import {updateArticleStatus, updateAuthors, updatePlannedPrintPublish, updatePlannedWebPublish, updateSection} from "./remoteManagement.js";
 import {storyTypeLabel} from "./StoryTypeSelect.jsx";
 import BeatSelect from "./BeatSelect.jsx";
 import {LinkOpenButton} from "./LinkInput.jsx";
@@ -14,13 +15,15 @@ import AuthorsSelect from "./AuthorSelect.jsx";
 import STATUSES from './statuses.json'
 import SectionSelect from "./SectionSelect.jsx";
 import LabelledToggle from "./components/LabelledToggle.jsx";
+import DateInput from "./DateInput.jsx";
 
 function ArticleRow({page, updatePage}) {
-
-
-    let selectedClass = "";
-
     let hasStoryType = storyTypeLabel(page["story_form"]) != "[No label provided]";
+    let isPrintEarliestPublishing = false
+    if (page.planned_web_publish_date && page.planned_print_publish_date) {
+      isPrintEarliestPublishing = page.planned_print_publish_date < page.planned_web_publish_date
+      
+    } else isPrintEarliestPublishing = page.planned_print_publish_date != null
 
     return <article className={`article-row article-row--copy article-status_${page.article_status}`}>
             <div className="article-row--copy__item article-row__top">
@@ -51,7 +54,24 @@ function ArticleRow({page, updatePage}) {
               />
             </div>
             <div className="article-row--copy__item article-row__section"><SectionSelect section={page.current_section} updateSection={(newSection) => updateSection(page, newSection, updatePage)} styleType={"edit-field"} disabled={true}/></div>
-            <div className="article-row--copy__item article-row__beat"><BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={true}/></div>
+            <div className="article-row--copy__item article-row__planned-publish">
+              <div className="copy-item__planned-publish-icon">
+                {
+                  isPrintEarliestPublishing 
+                    ? <PrintOutline width="25px" />
+                    : <CloudUploadOutline width="25px" />
+                }
+                
+              </div>
+              <DateInput
+                date = {isPrintEarliestPublishing ? page.planned_print_publish_date : page.planned_web_publish_date}
+                handleUpdateDate={(newDate) => isPrintEarliestPublishing ? updatePlannedPrintPublish(page, newDate, updatePage) : updatePlannedWebPublish(page, newDate, updatePage)}
+                dateFormat="EE, MMM d"
+              />
+
+
+
+              </div>
             <div className="article-row--copy__item article-row__status-advancement">
               <StatusAdvancement page={page} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} />
             </div>
@@ -94,7 +114,7 @@ function ArticleList({allPages, updatePage}) {
   if (rows.length == 0) return <div class="article-list"><Skeleton className={"article-list--skeleton"} height="1.5lh" width="82em"/><Skeleton className={"article-list--skeleton"} height="3lh" width="82em" count={10}/></div>
 
   return (
-    <div class="article-list">
+    <div class="article-list copy-table-list">
       {rows}
     </div>
   )

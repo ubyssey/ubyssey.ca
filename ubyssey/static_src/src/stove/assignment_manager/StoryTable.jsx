@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
-import MoreArticlesButton, {ORDER, QUERY_TYPE} from "./MoreArticlesButton.jsx";
+import MoreArticlesButton, {GROUPING_TYPES, ORDER, QUERY_TYPE} from "./MoreArticlesButton.jsx";
 
-import { HeadsetOutline, PrintOutline, ImageOutline, BrushOutline, VideocamOutline,PencilOutline, Eye, LockClosed, LockOpen} from 'react-ionicons'
+import { PencilOutline, Eye, LockClosed, LockOpen, PrintOutline, CloudUploadOutline} from 'react-ionicons'
 
 import Skeleton from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
@@ -10,7 +10,7 @@ import 'react-loading-skeleton/dist/skeleton.css'
 import Deadline, {getDeadlineIcon, getEarliestUncompletedDeadline, getDeadlineByDescription} from "./Deadline.jsx";
 import DateInput from "./DateInput.jsx";
 import deadlineOptions from './DeadlineOptions.json'
-import {updateArticleStatus, updateAuthors, updateBeat, updateDeadline} from "./remoteManagement.js";
+import {updateArticleStatus, updateAuthors, updateBeat, updateDeadline, updatePlannedPrintPublish} from "./remoteManagement.js";
 import BeatSelect from "./BeatSelect.jsx";
 import {LinkOpenButton} from "./LinkInput.jsx";
 import AuthorsSelect, {authorListContainsUser} from "./AuthorSelect.jsx";
@@ -21,22 +21,16 @@ import { Tooltip } from "react-tooltip";
 import LabelledToggle from "./components/LabelledToggle.jsx";
 import SingleSelectDropdown from "./components/SingleSelectDropdown.jsx";
 import TextInput from "./components/TextInput.jsx";
+import { toast } from "react-toastify";
 
-function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar}) {
+
+function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar, shownDate=SHOWN_DATE.DEADLINE}) {
 
     const lockedStatus = page.limited_access && (!userGroups.includes("Senior Masthead") && !authorListContainsUser(page.article_authors, currentUser))
 
     function setSidebar(mode) {
       setSelectedArticleId(page.pk)
       setActiveSidebar(mode)
-    }
-
-    let earliestIncompleteDeadline = getEarliestUncompletedDeadline(page)
-    if (earliestIncompleteDeadline == null) {
-      earliestIncompleteDeadline = getDeadlineByDescription(page, deadlineOptions.DRAFT_IN)
-      if (earliestIncompleteDeadline == null) {
-        earliestIncompleteDeadline = {description: deadlineOptions.DRAFT_IN, date: null}
-      }
     }
 
     return <article class={`article-row article-row--story article-status_${page.article_status} ${page.pk == selectedArticleId ? 'article-row__selected' : ''}`}>
@@ -82,7 +76,120 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
               />
       </div>
       <div class="article-row--story__item article-row__deadline">
-       <div className="deadline-cell--container">
+       <DateCell page={page} updatePage={updatePage} lockedStatus={lockedStatus} shownDate={shownDate}/>
+      </div>
+      <div class="article-row--story__item article-row__beat">
+        <BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/>
+      </div>
+      <div class="article-row--story__item article-row__status">
+        <ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/>
+      </div>
+
+    </article>
+}
+
+function DateCell({page, updatePage, lockedStatus, shownDate}) {
+  switch (shownDate) {
+    case DATE_TYPES.WEB_PUBLISHING:
+      return <PublishingDateCell page={page} updatePage={updatePage} lockedStatus={lockedStatus} isPrintPublishingDate={false}/>
+    case DATE_TYPES.PRINT_PUBLISHING:
+      return <PublishingDateCell page={page} updatePage={updatePage} lockedStatus={lockedStatus} isPrintPublishingDate={true}/>
+    case DATE_TYPES.EARLIEST_PUBLISHING:
+      console.log(`WEB: ${page.planned_web_publish_date} | PRINT: ${page.planned_print_publish_date} | COMPARE: ${page.planned_print_publish_date < page.planned_web_publish_date}`)
+      return <PublishingDateCell page={page} updatePage={updatePage} lockedStatus={lockedStatus} isPrintPublishingDate={
+        page.planned_web_publish_date === null || page.planned_print_publish_date < page.planned_web_publish_date
+      }/>
+    case DATE_TYPES.DEADLINE:
+    default: 
+      return <DeadlineCell page={page} updatePage={updatePage} lockedStatus={lockedStatus} />
+  }
+
+}
+
+function PublishingDateCell({page, updatePage, lockedStatus, isPrintPublishingDate = false}) {
+
+  function parseContent(content) {
+    const plaintextBlocks = ["richtext", "dropcap"]
+    let result = ""
+    console.log(content)
+    console.log(JSON.parse(content))
+    for (const {type, value} of JSON.parse(content)) {
+      if (plaintextBlocks.includes(type)) result += value + " ";
+      else result += "-----=====-----\nBLOCK OF TYPE: " + type + "\n-----=====-----\n"
+    }
+
+    let issues = ""
+    let processedResult = result
+
+    // Missing space after link/bold/italic text
+    if (result.search(/(\S\<\/(?:a|i|(?:strong)|(?:em))\>)([a-zA-Z]+)/g) >= 0) issues += "Missing space after link/bold/italic text\n"
+    processedResult = processedResult.replaceAll(/(\S\<\/(?:a|i|(?:strong)|(?:em))\>)([a-zA-Z]+)/g, `$1\<span style="background-color: #ff0000;"\>$2\</span\>`)
+
+    // Is the Ubyssey italicized
+    processedResult = processedResult.replaceAll(/(?<!(<i|(em))>)The Ubyssey(?!(<\/i|(em)>))/g, `\<span style="background-color: #ff0000;"\>$&\</span\>`)
+
+    // Missing space after period/comma
+    if (result.search(/( [a-zA-Z]+(\.|,)[a-zA-Z]+)/g) >= 0) issues += "Missing space after period or comma\n"
+    processedResult = processedResult.replaceAll(/( [a-zA-Z]+(\.|,)[a-zA-Z]+)/g, `\<span style="background-color: #ff0000;"\>$&\</span\>`)
+
+    // Double space
+    processedResult = processedResult.replaceAll(/( )( )+/g, ` `)
+
+    copyToClipboard(processedResult, "body")
+    if (issues !== "") alert("WARNINGS\n" + issues)
+    return result
+  }
+
+  async function copyToClipboard(text, title) {
+    const data = {
+      "text/html": text,
+      "stringtext/html": text,
+      "text/plain": text.replaceAll("</p>", "\n").replace(/<\/?[a-z]+( ([#a-zA-Z0-9 ="\-:;/\.])*)?>/g, ''),
+    };
+    const htmlClipboardItem = new ClipboardItem(data);
+    
+    toast.promise(
+      navigator.clipboard.write([htmlClipboardItem]),
+      {
+          pending: {
+            render(){
+              return "Copying " + title
+            },
+            position: 'bottom-left',
+          },
+          success: {
+            render() {return `Copied ${title}`},
+            autoClose: 2500},
+          error: {
+            render() {
+              return "Failed to copy " + title
+            }
+          }
+        }
+      )
+  }
+
+  return <div className="deadline-cell--container">
+          <DateInput 
+            className='deadline-cell--date-input' 
+            date={isPrintPublishingDate ? page.planned_print_publish_date : page.planned_web_publish_date} 
+            handleUpdateDate={(newDate) => isPrintPublishingDate ? updatePlannedPrintPublish(page, newDate, updatePage) : updatePlannedWebPublish(page, newDate, updatePage)} 
+            disabled={page.live || lockedStatus}/> 
+              <div className='deadline-cell--extended-indicator'>{isPrintPublishingDate ? <PrintOutline width="25px" onClick={()=>console.log(parseContent(page.content))}/> : <CloudUploadOutline width="25px" />}</div>
+          </div>
+}
+
+function DeadlineCell({page, updatePage, lockedStatus}) {
+    let earliestIncompleteDeadline = getEarliestUncompletedDeadline(page)
+    if (earliestIncompleteDeadline == null) {
+      earliestIncompleteDeadline = getDeadlineByDescription(page, deadlineOptions.DRAFT_IN)
+      if (earliestIncompleteDeadline == null) {
+        earliestIncompleteDeadline = {description: deadlineOptions.DRAFT_IN, date: null}
+      }
+    }
+
+  return <>
+    <div className="deadline-cell--container">
               <DateInput className='deadline-cell--date-input' date={earliestIncompleteDeadline.date} handleUpdateDate={(newDate) => updateDeadline(page, {date: newDate, description: earliestIncompleteDeadline.description, completed: false}, updatePage)} disabled={page.live || lockedStatus}/> 
                  <div className='deadline-cell--extended-indicator' data-tooltip-id={`deadline-additional-${page.pk}`}>{getDeadlineIcon(earliestIncompleteDeadline)}</div>
               </div>
@@ -108,35 +215,57 @@ function ArticleRow({page, updatePage, selectedArticleId, setSelectedArticleId, 
                   
                   : "Add a deadline for when this story's draft should be submitted" }
               </Tooltip>
-      </div>
-      <div class="article-row--story__item article-row__beat">
-        <BeatSelect beat={page.category_page} updateBeat={(newBeat) => updateBeat(page, newBeat, updatePage)} disabled={page.live || lockedStatus}/>
-      </div>
-      <div class="article-row--story__item article-row__status">
-        <ArticleStatus status={page["article_status"]} updateStatus={(newStatus) => updateArticleStatus(page, newStatus, updatePage)} disabled={page.live || lockedStatus}/>
-      </div>
-
-    </article>
+  </>
 }
 
 
 
-
-function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar, isLoading}) {
-
-  const rows = []
+function ArticleList({allPages, updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar, isLoading, shownDate = DATE_TYPES.DEADLINE, grouping = GROUPING_TYPES.NONE}) {
+  let rows = {};
   for (const [id, page] of allPages) { // [id, page]
-    rows.push(
-      ArticleRow({updatePage: updatePage, page: page, selectedArticleId: selectedArticleId, setSelectedArticleId: setSelectedArticleId, setActiveSidebar: setActiveSidebar})
-    )
+    let groupName;
+    switch (grouping) {
+      case GROUPING_TYPES.WEB_PUBLISHING:
+        groupName = new Date(page.planned_web_publish_date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
+        break;
+      case GROUPING_TYPES.PRINT_PUBLISHING:
+        groupName = new Date(page.planned_print_publish_date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
+        break;
+      case GROUPING_TYPES.NEAREST_PUBLISHING:
+        if (!page.planned_print_publish_date) 
+          groupName = new Date(page.planned_web_publish_date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
+        else if (
+          !page.planned_web_publish_date
+          || new Date(page.planned_print_publish_date) < new Date(page.planned_web_publish_date)
+        )  
+          groupName = new Date(page.planned_print_publish_date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
+        else         
+          groupName = new Date(page.planned_web_publish_date).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })
+        break; 
+      case GROUPING_TYPES.NONE:
+      default:
+        groupName = "Stories"
+    }
+
+    if (!rows[groupName]) rows[groupName] = []
+        rows[groupName].push(ArticleRow({updatePage: updatePage, page: page, selectedArticleId: selectedArticleId, setSelectedArticleId: setSelectedArticleId, setActiveSidebar: setActiveSidebar, shownDate: shownDate}))
+
+    
   }
 
-  if (rows.length == 0 && isLoading) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="4.5lh" width="100%" count={10}/></div>
-  else if (rows.length == 0) return <div className="article-list">No articles found :(</div>
+  if (Object.keys(rows).length == 0 && isLoading) return <div className="article-list"><Skeleton className={"article-list--skeleton"} height="4.5lh" width="100%" count={10}/></div>
+  else if (Object.keys(rows).length == 0) return <div className="article-list">No articles found :(</div>
 
   return (
     <div className="article-list">
-      {rows}
+      {
+        Object.keys(rows).map((key) => {
+          return <>
+            <h2>{key}</h2>
+            {rows[key]}
+          </>
+        })
+      }
     </div>
   )
 }
@@ -147,7 +276,10 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
 
   const orderingRadio = [
     {label: 'Last modified', value: ORDER.LAST_MODIFIED},
-    {label: 'Nearest deadline', value: ORDER.NEXT_DEADLINE}
+    {label: 'Nearest deadline', value: ORDER.NEXT_DEADLINE},
+    {label: 'Nearest publishing date', value: ORDER.NEXT_PUBLISHING},
+    {label: 'Web publishing', value: ORDER.WEB_PUBLISHING},
+    {label: 'Print publishing', value: ORDER.PRINT_PUBLISHING}
   ]
 
   const viewRadio = [
@@ -157,22 +289,8 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
 
   return <>
       <div className="query-panel">
-        <h4>OPTIONS</h4>
         <div className="query-grouping">
-        {/* <LabelledToggle
-          label={"."}
-          buttonText={"Assigned to me"}
-          state={query[QUERY_TYPE.AUTHOR]}
-          setState={setOnlyUserFilter}
-          disabled={isLoading}
-        /> */}
-        <LabelledToggle
-          label={"."}
-          buttonText={"Include published"}
-          state={query[QUERY_TYPE.INCLUDE_PUBLISHED]=="true"}
-          setState={(event) => {setQuery({...query, [QUERY_TYPE.INCLUDE_PUBLISHED]: String(event)})}}
-          disabled={isLoading}
-        />
+        
          <SingleSelectDropdown 
           options={Object.values(statuses)}
           defaultState={[]}
@@ -198,22 +316,34 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
           label={"AUTHOR"}
         />
         <TextInput 
-          label={"HEADING"}
+          label={"HEADLINE"}
           disabled={isLoading}
           onFocus={() => setDeferLoading(true)}
           onChange={(value) => setQuery({...query, [QUERY_TYPE.HEADLINE]: value})}
           onBlur={() => setDeferLoading(false)}
         />
         </div>
-        <h4>VIEW</h4>
+        {/* <h4>VIEW</h4> */}
         <div className="query-grouping">
         <SingleSelectDropdown 
           options={orderingRadio}
           defaultState={orderingRadio[0]}
           state={query[QUERY_TYPE.ORDER].label}
-          setState={(event) => setQuery({...query, [QUERY_TYPE.ORDER]: event.value})}
+          setState={(event) => setQuery({...query, 
+            [QUERY_TYPE.ORDER]: event.value, 
+            [QUERY_TYPE.GROUPING]: 
+              event.value === ORDER.WEB_PUBLISHING ? GROUPING_TYPES.WEB_PUBLISHING : 
+              event.value === ORDER.PRINT_PUBLISHING ? GROUPING_TYPES.PRINT_PUBLISHING : 
+              event.value === ORDER.NEXT_PUBLISHING ? GROUPING_TYPES.NEAREST_PUBLISHING : GROUPING_TYPES.NONE})}
           disabled={isLoading}
           label={"SORTING"}
+        />
+        <LabelledToggle
+          label={"FILTER"}
+          buttonText={"Include published"}
+          state={query[QUERY_TYPE.INCLUDE_PUBLISHED]=="true"}
+          setState={(event) => {setQuery({...query, [QUERY_TYPE.INCLUDE_PUBLISHED]: String(event)})}}
+          disabled={isLoading}
         />
         {/* <SingleSelectDropdown 
           options={viewRadio}
@@ -245,8 +375,26 @@ function QueryFilterPanel({query, setQuery, isLoading, setDeferLoading}) {
 
 const DEFAULT_QUERY = {
     [QUERY_TYPE.ORDER]: ORDER.LAST_MODIFIED,
-    [QUERY_TYPE.INCLUDE_PUBLISHED]: "false"
+    [QUERY_TYPE.INCLUDE_PUBLISHED]: "false",
+    [QUERY_TYPE.GROUPING]: GROUPING_TYPES.NONE
 }
+
+const DATE_TYPES = {
+  DEADLINE: "deadline",
+  EARLIEST_PUBLISHING: "earliest_publishing",
+  PRINT_PUBLISHING: "print_publishing",
+  WEB_PUBLISHING: "web_publishing"
+}
+
+const SHOWN_DATE = {
+  [ORDER.LAST_MODIFIED]: DATE_TYPES.DEADLINE,
+  [ORDER.NEXT_DEADLINE]: DATE_TYPES.DEADLINE,
+  [ORDER.NEXT_PUBLISHING]: DATE_TYPES.EARLIEST_PUBLISHING,
+  [ORDER.WEB_PUBLISHING]: DATE_TYPES.WEB_PUBLISHING,
+  [ORDER.PRINT_PUBLISHING]: DATE_TYPES.PRINT_PUBLISHING
+}
+
+
 
 export default function StoryTable({updatePage, selectedArticleId, setSelectedArticleId, setActiveSidebar, clearPages, allPages, addPages}) {
   const [isLoading, setLoading] = useState(true);
@@ -267,7 +415,9 @@ export default function StoryTable({updatePage, selectedArticleId, setSelectedAr
           setSelectedArticleId={setSelectedArticleId}
           setActiveSidebar={setActiveSidebar}
           isLoading={isLoading}
-          deferLoading={deferLoading}/>
+          deferLoading={deferLoading}
+          shownDate={SHOWN_DATE[query[QUERY_TYPE.ORDER]]}
+          grouping={query[QUERY_TYPE.GROUPING]}/>
         <MoreArticlesButton 
           addPages={addPages} 
           clearPages={clearPages}

@@ -2,7 +2,10 @@ import { useState, useEffect } from "react";
 
 export const ORDER = {
   LAST_MODIFIED: "last-modified",
-  NEXT_DEADLINE: "next-deadline"
+  NEXT_DEADLINE: "next-deadline",
+  NEXT_PUBLISHING: "next-publishing",
+  WEB_PUBLISHING: "web-publishing",
+  PRINT_PUBLISHING: "print-publishing"
 }
 
 export const QUERY_TYPE = {
@@ -12,6 +15,14 @@ export const QUERY_TYPE = {
   HEADLINE: "headline",
   INCLUDE_PUBLISHED: "include_published",
   ORDER: "order",
+  GROUPING: "grouping"
+}
+
+export const GROUPING_TYPES = {
+  NONE: "none",
+  WEB_PUBLISHING: "web",
+  PRINT_PUBLISHING: "print",
+  NEAREST_PUBLISHING: "nearest-publishing"
 }
 
 function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, query, isLoading, setLoading, deferLoading=false}) {
@@ -88,7 +99,6 @@ function MoreArticlesButton({addPages, currentPages, clearPages, pkInPages, quer
   }, [isLoading]);
 
   useEffect(() => {
-    console.log(deferLoading)
     if (!deferLoading) {
         fetchPageData(currentPages.values())
     }

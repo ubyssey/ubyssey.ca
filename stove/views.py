@@ -26,6 +26,7 @@ from wagtail.documents import get_document_model
 from wagtail.images import get_image_model
 from pycrdt import Array, Doc, Map
 from django.db.models import Min
+from django.db.models.functions import Coalesce, Least
 
 from notifications.stove_notifcations import StoryCreated, StatusChange, send_stove_notification, send_stove_notification_grouped
 
@@ -188,6 +189,10 @@ def create_page(request, section_id):
         newPage.article_status = data["article_status"]
     if ("story_form" in data):
         newPage.story_form = data["story_form"]
+    if ("planned_web_publish_date" in data):
+        newPage.planned_web_publish_date = data["planned_web_publish_date"]
+    if ("planned_print_publish_date" in data):
+        newPage.planned_print_publish_date = data["planned_print_publish_date"]
     if ("article_authors" in data):
         new_authors = data["article_authors"]  
         items = [
@@ -282,7 +287,7 @@ def load_partial_stories(request, section="all", page=1):
     article_status = request.GET.get('article_status', -1)
     headline = request.GET.get('headline', '')
     
-    qs = ArticlePage.objects.only("pk", "title", "slug", "article_authors", "category_page", "live", "deadline_list", "article_status", "latest_revision_created_at", "limited_access")
+    qs = ArticlePage.objects.only("pk", "title", "slug", "article_authors", "category_page", "live", "deadline_list", "article_status", "latest_revision_created_at", "limited_access", "planned_web_publish_date", "planned_print_publish_date")
     
     if (article_status != -1):
         qs = qs.filter(article_status=article_status)
@@ -308,6 +313,14 @@ def load_partial_stories(request, section="all", page=1):
         qs = qs.annotate(
             nearest_deadline=Min('deadline_list__date', filter=Q(deadline_list__completed=False))
         ).filter(nearest_deadline__isnull=False).order_by("nearest_deadline")
+    elif order == "next-publishing":
+        qs = qs.annotate(
+            nearest_publishing=Least(Coalesce("planned_web_publish_date", "planned_print_publish_date"), "planned_print_publish_date")
+        ).filter(nearest_publishing__isnull=False).order_by("nearest_publishing")
+    elif order == "web-publishing":
+        qs = qs.filter(planned_web_publish_date__isnull=False).order_by("planned_web_publish_date")
+    elif order == "print-publishing":
+        qs = qs.filter(planned_print_publish_date__isnull=False).order_by("planned_print_publish_date")
     else: 
         qs = qs.order_by("-latest_revision_created_at", "-pk")
 
@@ -337,8 +350,9 @@ def build_partial_stories_json(pages):
             result += "\"article_status\": " + str(currentPage.get("article_status") if currentPage.get("article_status") else 1) + ", "
             result += "\"category_page\": \"" + (str(currentPage.get("category_page")) if currentPage.get("category_page") else "")+ "\", "
             result += "\"limited_access\": " + str(currentPage.get("limited_access", "false")).lower() + ", "
-            result += "\"deadline_list\": " + (str(currentPage.get("deadline_list")).replace("'", '"').replace("True", "true").replace("False", "false").replace("None", "null") if currentPage.get("deadline_list") else "[]")+ "},"
-
+            result += "\"deadline_list\": " + (str(currentPage.get("deadline_list")).replace("'", '"').replace("True", "true").replace("False", "false").replace("None", "null") if currentPage.get("deadline_list") else "[]")+ ","
+            result += "\"planned_web_publish_date\": " + ('"' + str(currentPage.get("planned_web_publish_date")) + '"').replace('"None"', "null") + "," 
+            result += "\"planned_print_publish_date\": " + ('"' + str(currentPage.get("planned_print_publish_date")) + '"').replace('"None"', "null") + "},"
         result = result[:-1] + "]"
     return result
 
@@ -438,6 +452,12 @@ def update_content_tracker(request, page_id):
         page.assignment_memo = remove_prosemirror_break(data["assignment_memo"])
     if ("ethics_notes" in data):
         page.ethics_notes = remove_prosemirror_break(data["ethics_notes"])
+    if ("planned_web_publish_date" in data):
+        page.planned_web_publish_date = data["planned_web_publish_date"]
+        save_as_draft = True
+    if ("planned_print_publish_date" in data):
+        page.planned_print_publish_date = data["planned_print_publish_date"]
+        save_as_draft = True
     if ("deadline_list" in data):
         page.deadline_list = [
             ArticleDeadline(

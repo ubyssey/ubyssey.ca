@@ -111,8 +111,35 @@ export async function updateEthicsNotes(page, newEthics, updatePage, isLocalOnly
   }
 }
 
+export async function updatePlannedWebPublish(page, newWebPublish, updatePage, isLocalOnly=false) {
+  if (page.planned_web_publish_date == newWebPublish) return;
 
-export async function updateDeadline(page, newDeadline, updatePage, isLocalOnly=false) { //TODO
+  updatePage({...page, planned_web_publish_date: newWebPublish})
+
+  if(!isLocalOnly) {
+    handleRemoteUpdate(page, {"planned_web_publish_date": newWebPublish}, updatePage,
+      "Updating planned web publishing for " + page.title, 
+      "Updated planned web publishing for " + page.title, 
+      "Failed to update planned web publishing for " + page.title)
+  }
+}
+
+export async function updatePlannedPrintPublish(page, newPrintPublish, updatePage, isLocalOnly=false) {
+  if (page.planned_print_publish_date == newPrintPublish) return;
+
+  updatePage({...page, planned_print_publish_date: newPrintPublish})
+
+
+  if(!isLocalOnly) {
+    handleRemoteUpdate(page, {"planned_print_publish_date": newPrintPublish}, updatePage,
+      "Updating planned print publishing for " + page.title, 
+      "Updated planned print publishing for " + page.title, 
+      "Failed to update planned print publishing for " + page.title)
+  }
+}
+
+
+export async function updateDeadline(page, newDeadline, updatePage, isLocalOnly=false) { 
   let {date, description, completed} = newDeadline
   let deadlineList = [...page.deadline_list]
   let updated = false

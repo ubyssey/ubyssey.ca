@@ -13,10 +13,12 @@ import SectionSelect, {findSection} from "./SectionSelect.jsx";
 import { toast } from "react-toastify";
 import { Tooltip } from 'react-tooltip';
 import MoreArticlesButton, {QUERY_TYPE, ORDER} from "./MoreArticlesButton.jsx";
+import DateInput from "./DateInput.jsx";
+import { updatePlannedWebPublish } from "./remoteManagement.js";
 
 
 
-function ArticleRow({page, scheduled = false, scheduledPublish}) {
+function ArticleRow({page, scheduled = false, updateWebPublishDate}) {
 
     return <><article key={page.pk} className={`article-row article-row--newsletter ${scheduled && "article-row--newsletter__homepage"} article-status_${page.article_status} `}>
             <div className="article-row--newsletter__item article-row__top" data-tooltip-id={`headline-copy-${page.pk}`}>
@@ -33,7 +35,7 @@ function ArticleRow({page, scheduled = false, scheduledPublish}) {
             <div className="article-row--newsletter__item article-row__section cell-interactible-ignore-children" data-tooltip-id={`section-copy-${page.pk}`} onClick={() => copyToClipboard(sectionBeatString(page), "Section | Beat")}>
               <SectionSelect section={page.current_section} updateSection={() => {}} styleType={"edit-field"} disabled={true}/>
               </div>
-            <div className="article-row--newsletter__item article-row__status-advancement"><StatusAdvancement page={page} scheduled={scheduled} scheduledPublish={scheduledPublish}/></div>
+            <div className="article-row--newsletter__item article-row__status-advancement"><StatusAdvancement page={page} updateWebPublishDate={updateWebPublishDate}/></div>
     </article>
               <Tooltip
                   id={`headline-copy-${page.pk}`}
@@ -220,24 +222,26 @@ function authorString(currentAuthors) {
   return "No author"
 }
 
-function StatusAdvancement({page, updateStatus, scheduled = false, scheduledPublish}) {
+function StatusAdvancement({page, updateWebPublishDate}) {
   if (page.live) {
 
     return <div className={`status-advancement--label-container`}>
-    <div className="status-advancement--label status-advancement--label-published {}"> 
+    <div className="status-advancement--label status-advancement--label-published"> 
       {page.last_published_at != null? humanizeDate(new Date(page["last_published_at"]), true) : "Published"}
      </div>
-     <div className='status-advancement--button status-advancement--label-published'>
-        {page.last_published_at != null? humanizeDate(new Date(page["last_published_at"]), true) : "Published"}
-    </div>
     </div>
   }
 
-  return <div className="status-advancement--label-container">
-    <div className="status-advancement--label status-advancement--label-ready"> Ready </div>
-    <div className='status-advancement--button status-advancement--label-ready'>
-      Ready
-    </div>
+  return <div className={`status-advancement--label-container`}>
+    <div className="status-advancement--label status-advancement--label-ready"> 
+       <DateInput 
+        date= {page.planned_web_publish_date != null && page.planned_web_publish_date != "None" ? page.planned_web_publish_date : null}
+        handleUpdateDate={updateWebPublishDate}
+        dateFormat="EEEE, MMM d"
+        className={"newsletter-table--date-input"}
+        placeholderText="Add planned date"
+      />
+  </div>
   </div>
 
 }
@@ -279,11 +283,12 @@ function ArticleList({allPages, updatePage, currentlyCurated, scheduledPublish})
   const curatedRows = []
   const readyRows = []
   const publishedRows = []
+  const updateWebPublishDate = updatePlannedWebPublish();
 
   for (const id of currentlyCurated) {
     if (allPages.get(id))
       curatedRows.push(
-        ArticleRow({updatePage: updatePage, page: allPages.get(id), scheduled: true, scheduledPublish: scheduledPublish})
+        ArticleRow({updatePage: updatePage, page: allPages.get(id), scheduled: true, scheduledPublish: scheduledPublish, updateWebPublishDate: (date) => updatePlannedWebPublish(allPages.get(id), date, updatePage)})
       )
   }
   
@@ -291,12 +296,12 @@ function ArticleList({allPages, updatePage, currentlyCurated, scheduledPublish})
     if (currentlyCurated.includes(id)) continue;
     if (page.article_status == 5) {
       readyRows.push(
-        ArticleRow({updatePage: updatePage, page: page, scheduled: false, scheduledPublish: scheduledPublish})
+        ArticleRow({updatePage: updatePage, page: page, scheduled: false, scheduledPublish: scheduledPublish, updateWebPublishDate: (date) => updatePlannedWebPublish(allPages.get(id), date, updatePage)})
       )
     }
     else {
       publishedRows.push(
-        ArticleRow({updatePage: updatePage, page: page, scheduled: false, scheduledPublish: scheduledPublish})
+        ArticleRow({updatePage: updatePage, page: page, scheduled: false, scheduledPublish: scheduledPublish, updateWebPublishDate: (date) => updatePlannedWebPublish(allPages.get(id), date, updatePage)})
       )
     }
   }
