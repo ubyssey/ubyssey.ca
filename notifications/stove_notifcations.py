@@ -1,6 +1,7 @@
 from webpush import send_user_notification
 from django.contrib.auth import get_user_model
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
+from django.utils import timezone
 
 from authors.models import AuthorPage
 
@@ -175,7 +176,8 @@ class DeadlineChanged(NotificationAction):
         self.new_deadline = new_deadline
 
     def __get_pretty_date(self) :
-        return f'{self.new_deadline.strftime("%Y-%m-%d")} at {self.new_deadline.strftime("%H:%M")}'
+        local_new_deadline = self.new_deadline.astimezone(timezone.get_current_timezone())
+        return f'{local_new_deadline.strftime("%Y-%m-%d")} at {local_new_deadline.strftime("%I:%M %p")}'
 
     def getNotificationHeader(self):
         return "Deadline Changed"
