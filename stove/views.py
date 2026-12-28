@@ -27,6 +27,7 @@ from pycrdt import Array, Doc, Map
 from django.db.models import Min
 
 from notifications.stove_notifcations import StoryCreated, StatusChange, send_stove_notification, send_stove_notification_grouped
+from notifications.views import send_deadline_change_notifications
 
 from django.core.exceptions import ValidationError
 
@@ -441,6 +442,8 @@ def update_content_tracker(request, page_id):
             for index, deadline in enumerate(data["deadline_list"] or [])
         ]
         page.deadline_list.commit()
+        send_deadline_change_notifications(page.deadline_list.all())
+
     page.save_revision(user=request.user, log_action=True, changed=False)
     if save_as_draft:
         page.save(user=request.user)

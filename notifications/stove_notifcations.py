@@ -1,5 +1,6 @@
 from webpush import send_user_notification
 from django.contrib.auth import get_user_model
+from datetime import datetime, timezone, timedelta
 
 from authors.models import AuthorPage
 
@@ -160,6 +161,30 @@ class EditorDigest(NotificationAction, DailyDigest):
                 """
     def getStoryUrl(self):
         return f"/stove"  
+    
+class DeadlineChanged(NotificationAction):
+
+    headline: str
+    deadline_type: str # string entirely equivalent the different description types in the NotificationDeadline 'description' field
+    new_deadline: datetime
+
+    def __init__(self, headline, deadline_type, new_deadline):
+        NotificationAction.__init__(self)
+        self.headline = headline
+        self.deadline_type = deadline_type
+        self.new_deadline = new_deadline
+
+    def __get_pretty_date(self) :
+        return f'{self.new_deadline.strftime("%Y-%m-%d")} at {self.new_deadline.strftime("%H:%M")}'
+
+    def getNotificationHeader(self):
+        return "Deadline Changed"
+    
+    def getNotificationBody(self):
+        return f"{self.deadline_type} deadline for {self.headline} was changed to {self.__get_pretty_date()}"
+    
+    def getStoryUrl(self):
+        return super().getStoryUrl()
 
 @dataclass 
 class Deadline(NotificationAction):
@@ -229,6 +254,7 @@ def send_stove_notification_full(author_full_name: str, notification_info: Notif
 
     print("notification fired")
 
+# sends stove notification to all listed authors by their full name
 def send_stove_notification_grouped(authors_full_name: list[str], notification_info: NotificationAction):
     for full_name in authors_full_name:
         send_stove_notification_full(full_name, notification_info)

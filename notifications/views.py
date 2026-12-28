@@ -6,8 +6,9 @@ from django.utils import timezone
 import datetime as dt
 from collections import defaultdict
 
-from notifications.stove_notifcations import AuthorDigest, EditorDigest, Deadline
+from notifications.stove_notifcations import AuthorDigest, EditorDigest, Deadline, DeadlineChanged
 from notifications.stove_notifcations import send_stove_notification_full, send_stove_notification_grouped
+from article.models import ArticleDeadline
 
 from article.models import ArticleAuthorsOrderable, ArticleDeadline
 
@@ -114,6 +115,17 @@ def send_deadline_notifications():
         else:
             deadline_notification(topic, 24 + CRON_OFFSET, 24)
             deadline_notification(topic, 2 + CRON_OFFSET, 2)
+
+def send_deadline_change_notifications(deadlines: list[ArticleDeadline]):
+
+    for deadline in deadlines:
+
+        if deadline.completed or deadline.description == "Editing" or deadline.description == "Publishing":
+            continue
+
+        deadline_notification = DeadlineChanged(deadline.article_page.title, deadline.description, deadline.date)
+        deadline_authors = deadline.article_page.article_authors.values_list("author__full_name", flat=True)
+        send_stove_notification_grouped(deadline_authors, deadline_notification)
 
 def send_deadline_naggers():
 
