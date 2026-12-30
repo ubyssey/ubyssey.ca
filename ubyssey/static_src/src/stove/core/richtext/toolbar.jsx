@@ -8,6 +8,10 @@ import { startFootnoteCommand, startCommentCommand } from "./annotations/index.j
 import { promptLinkCommand } from "./link_dialog.jsx";
 import { suggestionModeIsActive, toggleSuggestionMode } from "./plugins.js";
 
+const SHOW_LAYOUT_OPTIONS_STORAGE_KEY = "manuscript-show-layout-options";
+const LAYOUT_OPTION_STORAGE_KEY = "manuscript-layout-option";
+const USE_TOOLBAR_ICONS_STORAGE_KEY = "manuscript-use-toolbar-icons";
+
 const TOOLBAR_ITEMS = [
   ["undo", "↶", "Undo"],
   ["redo", "↷", "Redo"],
@@ -24,6 +28,26 @@ const TOOLBAR_ITEMS = [
   ["footnote", "Footnote", "Footnote"],
 ];
 
+const TOOLBAR_ICONS = {
+  undo: "arrow-undo-outline",
+  redo: "arrow-redo-outline",
+  link: "link-outline",
+  comment: "chatbox-ellipses-outline",
+  insert: "add-sharp",
+  edit: "pencil-outline",
+  moveUp: "arrow-up-outline",
+  moveDown: "arrow-down-outline",
+  delete: "trash-outline",
+  left: "chevron-back-sharp",
+  right: "chevron-forward-sharp",
+};
+
+function layoutOptions(key) {
+  // Should make this work for homepage etc
+  window.localStorage.setItem(LAYOUT_OPTION_STORAGE_KEY, key);
+  document.querySelector(".manuscript-editor").setAttribute("data-manuscript-sidebars-hidden", key);
+}
+
 export function createEditorToolbar(root, {
   view = null,
   onViewChange = () => {},
@@ -39,14 +63,17 @@ export function createEditorToolbar(root, {
   const reactRoot = createRoot(root);
 
   function update() {
+    const useToolbarIcons = window.localStorage.getItem(USE_TOOLBAR_ICONS_STORAGE_KEY) === "true";
     reactRoot.render(
       <EditorToolbar
         view={activeView}
         history={history}
         onHistoryCommand={onHistoryCommand}
-        extraControls={renderExtraControls()}
+        extraControls={renderExtraControls(useToolbarIcons)}
         rightControls={renderRightControls()}
+        layoutControls={renderLayoutControls(update)}
         toolbarItems={toolbarItems}
+        useToolbarIcons={useToolbarIcons}
         refresh={update}
       />,
     );
@@ -69,6 +96,38 @@ export function createEditorToolbar(root, {
     return true;
   }
 
+  // Layout Options Toggle
+  const showLayoutOptionsToggle = document.querySelector("#show-layout-options-toggle");
+
+  const setShowLayoutOptions = () => {
+    window.localStorage.setItem(SHOW_LAYOUT_OPTIONS_STORAGE_KEY, String(showLayoutOptionsToggle.checked));
+  };
+
+  showLayoutOptionsToggle.checked = window.localStorage.getItem(SHOW_LAYOUT_OPTIONS_STORAGE_KEY) == "true";
+
+  showLayoutOptionsToggle.addEventListener("change", () => {
+    setShowLayoutOptions();
+    update();
+  })
+
+  let currentLayoutOption = window.localStorage.getItem(LAYOUT_OPTION_STORAGE_KEY);
+  if(currentLayoutOption == null || currentLayoutOption == undefined) {
+    window.localStorage.setItem(LAYOUT_OPTION_STORAGE_KEY, "none");
+    currentLayoutOption = "none";
+  }
+  layoutOptions(currentLayoutOption);
+
+  // Toolbar Icons Toggle
+  const useToolbarIconsToggle = document.querySelector("#use-toolbar-icons-toggle");
+
+  const useToolbarIcons = () => {
+    window.localStorage.setItem(USE_TOOLBAR_ICONS_STORAGE_KEY, String(useToolbarIconsToggle.checked));
+    update();
+  };
+
+  useToolbarIconsToggle.checked = window.localStorage.getItem(USE_TOOLBAR_ICONS_STORAGE_KEY) === "true";
+  useToolbarIconsToggle.addEventListener("change", useToolbarIcons);
+
   update();
   return {
     setView(nextView) {
@@ -84,7 +143,7 @@ export function createEditorToolbar(root, {
   };
 }
 
-function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls, rightControls, toolbarItems }) {
+function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls, rightControls, layoutControls, toolbarItems, useToolbarIcons }) {
 
   return (
     <div className="pm-editor-toolbar">
@@ -114,15 +173,21 @@ function EditorToolbar({ view, history, onHistoryCommand, refresh, extraControls
                 }
               }}
             >
-              {label}
+              <ToolbarButtonLabel action={key} label={label} useIcons={useToolbarIcons} />
             </button>
           );
         })}
         {extraControls}
+        {window.localStorage.getItem(SHOW_LAYOUT_OPTIONS_STORAGE_KEY) == "true" && layoutControls}
       </div>
       {rightControls && <div className="pm-editor-toolbar__selection">{rightControls}</div>}
     </div>
   );
+}
+
+export function ToolbarButtonLabel({ action, label, useIcons }) {
+  const icon = useIcons && TOOLBAR_ICONS[action];
+  return icon ? <ion-icon name={icon}/> : label;
 }
 
 function toolbarItemIsActive(view, key) {
@@ -199,4 +264,35 @@ function sharedHistoryCommand(history, action) {
     if (!dispatch) return action === "undo" ? history.canUndo() : history.canRedo();
     return history[action]();
   };
+}
+
+function renderLayoutControls(update) {
+  const currentLayout = window.localStorage.getItem(LAYOUT_OPTION_STORAGE_KEY);
+  
+  // Given the clicked button key, and current layout, return the next layout
+  const nextLayout = {
+    left: { none: "left", left: "none", right: "both", both: "right" },
+    right: { none: "right", left: "both", right: "none", both: "left" },
+  };
+
+  return (
+    <>
+      <span className="pm-editor-toolbar__separator" aria-hidden="true"></span>
+      {[["left", "Left"], ["right", "Right"]].map(([key, title]) => (
+        <button
+          key={key}
+          title={`Hide ${title} sidebar`}
+          aria-pressed={currentLayout === key || currentLayout === "both"}
+          type="button"
+          className={`pm-editor-toolbar__button pm-editor-toolbar__button--${key}`}
+          onClick={() => {
+            layoutOptions(nextLayout[key][currentLayout]);
+            update();
+          }}
+        >
+          <ToolbarButtonLabel action={key} label={title} useIcons />
+        </button>
+      ))}
+    </>
+  );
 }
