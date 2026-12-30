@@ -1,11 +1,48 @@
 import json
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.utils import timezone as django_timezone
+from wagtail.models import Page
 
+from article.models import ArticleDeadline, ArticlePage, StandardArticlePage
 from home.models import HomePage
-from stove.editors.homepage.editor import apply_homepage_form, editor_state, legacy_panel_sports
+from section.models import SectionPage
+from stove.editors.homepage.editor import apply_homepage_form, editor_state, legacy_panel_sports, planned_web_stories
+
+
+class FiveDayLookoutTests(TestCase):
+    def test_planning_uses_saved_web_date_before_publication(self):
+        home = Page.get_first_root_node().add_child(instance=HomePage(title="Lookout home"))
+        section = home.add_child(instance=SectionPage(title="Lookout section"))
+        article = section.add_child(instance=StandardArticlePage(
+            title="Filed story", live=False, article_status=ArticlePage.ArticleStatus.FILED,
+        ))
+        # This falls on the final Vancouver day of the window, after midnight UTC.
+        web_date = datetime(2026, 11, 6, 7, 59, tzinfo=timezone.utc)
+        ArticleDeadline.objects.create(article_page=article, description="Web pub", date=web_date)
+        article.planned_print_publish_date = web_date
+        article.save_revision(clean=False)
+        days = [date(2026, 11, 1) + timedelta(days=offset) for offset in range(5)]
+
+        with django_timezone.override(ZoneInfo("America/Vancouver")):
+            self.assertEqual(planned_web_stories(home, days), {})
+
+            article.planned_web_publish_date = web_date
+            article.save_revision(clean=False)
+            self.assertEqual(planned_web_stories(home, days), {article.pk: "2026-11-05"})
+
+            article.planned_web_publish_date = web_date + timedelta(minutes=1)
+            article.save_revision(clean=False)
+            self.assertEqual(planned_web_stories(home, days), {})
+
+            ArticlePage.objects.filter(pk=article.pk).update(planned_web_publish_date=web_date)
+            article.planned_web_publish_date = None
+            article.save_revision(clean=False)
+            self.assertEqual(planned_web_stories(home, days), {})
 
 
 class HomepageEditorTests(SimpleTestCase):
@@ -77,7 +114,8 @@ class HomepageEditorTests(SimpleTestCase):
         new_game = SimpleNamespace(pk=45, live=True, article_status="ready", story_form="game-analysis")
         new_game.specific = new_game
         data["homepage_hero"] = json.dumps([45, 44, None, None, None])
-        with patch("stove.editors.homepage.editor.ArticlePage.objects.filter") as selected:
+        with patch.object(ArticlePage.objects, "filter") as selected, \
+                patch.object(ArticlePage.objects, "in_bulk", return_value={game.pk: game}):
             selected.return_value.specific.return_value = [new_game, legacy_hero, game]
             self.assertIn("homepage_hero", apply_homepage_form(page, data))
 

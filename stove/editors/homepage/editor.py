@@ -2,14 +2,15 @@
 
 import html
 import json
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from uuid import uuid4
 
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.utils.html import strip_tags
 
-from article.models import ArticleDeadline, ArticlePage
+from article.models import ArticlePage
 from home.game_analysis_queries import ACTIVE_SPORTS
 from home.models import HomePage
 
@@ -261,9 +262,37 @@ def story_card(article, fallback_sport=""):
     }
 
 
+def planned_web_stories(homepage, days):
+    start = timezone.make_aware(datetime.combine(days[0], time.min))
+    end = timezone.make_aware(datetime.combine(days[-1] + timedelta(days=1), time.min))
+
+    # Wagtail stores edits to a draft in its latest revision. An explicitly
+    # cleared draft date takes precedence over the date on the published page.
+    has_draft_date = Q(
+        has_unpublished_changes=True,
+        latest_revision__content__has_key="planned_web_publish_date",
+    )
+    articles = ArticlePage.objects.descendant_of(homepage).filter(
+        Q(article_status__in=LOOKOUT_STATUS) | Q(live=True),
+        Q(planned_web_publish_date__gte=start, planned_web_publish_date__lt=end)
+        | (has_draft_date & ~Q(latest_revision__content__planned_web_publish_date=None)),
+    ).annotate(has_draft_date=has_draft_date).values_list(
+        "pk", "planned_web_publish_date", "has_draft_date", "latest_revision__content__planned_web_publish_date",
+    )
+
+    planned = []
+    for article_id, publish_date, use_draft, draft_date in articles:
+        if use_draft:
+            publish_date = parse_datetime(draft_date) if draft_date else None
+        if publish_date and start <= publish_date < end:
+            planned.append((publish_date, article_id))
+
+    return {article_id: timezone.localdate(date).isoformat() for date, article_id in sorted(planned)}
+
+
 def editor_stories(homepage, state=None):
-    now = timezone.localdate()
-    until = now + timedelta(days=4)
+    today = timezone.localdate()
+    days = [today + timedelta(days=offset) for offset in range(5)]
     recently_live = timezone.now() - timedelta(days=30)
     base = ArticlePage.objects.descendant_of(homepage).filter(
         Q(article_status__in=(ArticlePage.ArticleStatus.COPY, ArticlePage.ArticleStatus.READY))
@@ -272,19 +301,7 @@ def editor_stories(homepage, state=None):
     candidates = list(base.specific())
     state = state or editor_state(homepage)
     selected_ids = set(state["hero"] + state["games"]["articles"]) - {None}
-    lookout_articles = ArticlePage.objects.descendant_of(homepage).filter(
-        Q(article_status__in=LOOKOUT_STATUS) | Q(live=True)
-    )
-    deadlines = ArticleDeadline.objects.filter(
-        date__date__range=(now, until),
-        article_page__in=lookout_articles,
-    ).select_related("article_page").order_by("date", "pk")
-    planned = {}
-    for deadline in deadlines:
-        name = " ".join(deadline.description.lower().replace("-", " ").split())
-        if name not in ("web pub", "web publication", "web publish"):
-            continue
-        planned.setdefault(deadline.article_page_id, timezone.localtime(deadline.date).date().isoformat())
+    planned = planned_web_stories(homepage, days)
 
     legacy_sports = legacy_panel_sports(homepage)
     by_id = {article.pk: story_card(article, legacy_sports.get(article.pk, "")) for article in candidates}
@@ -295,7 +312,6 @@ def editor_stories(homepage, state=None):
         if article_id in by_id:
             by_id[article_id]["web_pub_day"] = day
     return list(by_id.values()), [
-        {"date": (now + timedelta(days=offset)).isoformat(),
-         "stories": [article_id for article_id, day in planned.items() if day == (now + timedelta(days=offset)).isoformat()]}
-        for offset in range(5)
+        {"date": day, "stories": [article_id for article_id, planned_day in planned.items() if planned_day == day]}
+        for day in (date.isoformat() for date in days)
     ]
