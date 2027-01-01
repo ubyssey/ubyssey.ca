@@ -21,7 +21,7 @@ pyyaml==6.0.1
 ua-parser==0.10.0
 user-agents==2.2.0
 django-user_agents==0.4.0
-gunicorn==21.2.0
+gunicorn==22.0.0
 uvicorn
 Pillow==10.4.*
 google-cloud-datastore==2.17.0
